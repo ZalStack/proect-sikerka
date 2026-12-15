@@ -2390,16 +2390,19 @@ class AbsensiController extends Controller
 
         // --------------------------------------------------
         // 1. Rentang tanggal (dari - sampai, atau via Bulan/Tahun periode 26-25)
+        //    Default saat halaman pertama dibuka/reset: Bulan & Tahun berjalan (tgl 26 - 25)
         // --------------------------------------------------
         $startDate = $this->parseFilterDate($request->input('start_date'));
         $endDate   = $this->parseFilterDate($request->input('end_date'));
 
         $selectedMonth = $request->filled('month') ? (int) $request->input('month') : null;
         $selectedYear  = $request->filled('year') ? (int) $request->input('year') : $today->year;
-        $hasExplicitDateFilter = ($startDate !== null)
-            || ($endDate !== null)
-            || ($selectedMonth !== null && $selectedMonth >= 1 && $selectedMonth <= 12)
-            || $request->filled('tanggal');
+
+        // Jika belum ada tanggal manual maupun bulan yang dipilih, defaultkan ke bulan & tahun berjalan
+        if (!$startDate && !$endDate && !$selectedMonth && !$request->filled('tanggal')) {
+            $selectedMonth = $today->month;
+            $selectedYear  = $today->year;
+        }
 
         if ((!$startDate || !$endDate) && $selectedMonth && $selectedMonth >= 1 && $selectedMonth <= 12) {
             [$periodStart, $periodEnd] = $this->resolveCutOffPeriodRange($selectedMonth, $selectedYear);
@@ -2541,8 +2544,8 @@ class AbsensiController extends Controller
         ]);
 
         $filters = [
-            'start_date' => $hasExplicitDateFilter ? $startDate->format('Y-m-d') : '',
-            'end_date' => $hasExplicitDateFilter ? $endDate->format('Y-m-d') : '',
+            'start_date' => $startDate->format('Y-m-d'),
+            'end_date' => $endDate->format('Y-m-d'),
             'month' => $selectedMonth,
             'year' => $selectedYear,
             'q' => $q,
