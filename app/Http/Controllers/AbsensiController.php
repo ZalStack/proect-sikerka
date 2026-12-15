@@ -1006,16 +1006,82 @@ class AbsensiController extends Controller
 
     public function exportExcel(Request $request)
     {
-        $query = $this->applyAbsensiFilters(Absensi::with('karyawan'), $request);
+        // ==========================================================
+        // Tentukan rentang tanggal export:
+        // - Jika start_date & end_date diisi manual -> pakai rentang manual
+        // - Jika pakai Bulan/Tahun (atau default) -> pakai periode cut-off 26 - 25
+        // ==========================================================
+        [$rangeStart, $rangeEnd] = $this->resolveExportDateRange($request);
 
-        $absensis = $query->orderBy('tanggal', 'asc')->get();
+        $absensiQuery = Absensi::with('karyawan')
+            ->whereBetween('tanggal', [$rangeStart->format('Y-m-d'), $rangeEnd->format('Y-m-d')]);
+
+        if ($request->filled('karyawan_id')) {
+            $absensiQuery->where('karyawan_id', $request->karyawan_id);
+        }
+
+        $existingAbsensis = $absensiQuery->orderBy('tanggal', 'asc')->get();
+
+        // Indeks data absensi yang ada di DB berdasarkan karyawan_id|Y-m-d
+        $absensiMap = [];
+        foreach ($existingAbsensis as $abs) {
+            $tglKey = $abs->tanggal ? Carbon::parse($abs->tanggal)->format('Y-m-d') : null;
+            if ($tglKey) {
+                $absensiMap[$abs->karyawan_id . '|' . $tglKey] = $abs;
+            }
+        }
+
+        // Ambil daftar karyawan target (1 karyawan jika difilter, atau semua karyawan)
+        $karyawanQuery = Karyawan::orderBy('nama_lengkap');
+        if ($request->filled('karyawan_id')) {
+            $karyawanQuery->where('id', $request->karyawan_id);
+        }
+        $karyawans = $karyawanQuery->get();
+
+        // Susun seluruh tanggal pada rentang periode
+        $dates = [];
+        for ($cursor = $rangeStart->copy()->startOfDay(); $cursor->lte($rangeEnd); $cursor->addDay()) {
+            $dates[] = $cursor->copy();
+        }
+
+        $statusFilter = $request->input('status');
+        $hasStatusFilter = $request->filled('status') && $statusFilter !== 'semua';
+
+        // Rekonstruksi matriks lengkap (semua karyawan x semua tanggal).
+        // Tanggal yang kosong (tidak ada record di DB) otomatis dianggap Alpha di export.
+        $absensis = collect();
+        foreach ($karyawans as $karyawan) {
+            foreach ($dates as $dateObj) {
+                $tglStr = $dateObj->format('Y-m-d');
+                $record = $absensiMap[$karyawan->id . '|' . $tglStr] ?? null;
+
+                if (!$record) {
+                    $record = new Absensi([
+                        'karyawan_id' => $karyawan->id,
+                        'tanggal' => $tglStr,
+                        'check_in' => null,
+                        'check_out' => null,
+                        'status' => 'Alpha',
+                        'total_jam_kerja' => 0,
+                        'keterangan' => '-',
+                    ]);
+                    $record->setRelation('karyawan', $karyawan);
+                } elseif (!$record->relationLoaded('karyawan') || !$record->karyawan) {
+                    $record->setRelation('karyawan', $karyawan);
+                }
+
+                if ($hasStatusFilter && $record->status !== $statusFilter) {
+                    continue;
+                }
+
+                $absensis->push($record);
+            }
+        }
 
         // ==========================================================
         // Ambil juga data Perjalanan Dinas & Cuti pada periode/karyawan
         // yang sama dengan filter absensi, supaya laporan Excel lengkap.
         // ==========================================================
-        [$rangeStart, $rangeEnd] = $this->resolveExportDateRange($request);
-
         $perjalananDinasQuery = \App\Models\PerjalananDinas::with('karyawan');
         $cutiQuery = \App\Models\Cuti::pengajuan()->with('karyawan');
 
@@ -1041,27 +1107,46 @@ class AbsensiController extends Controller
 
         $sortBy = $request->input('sort_by', 'tanggal_desc');
 
-        return $this->generateExcel($absensis, $perjalananDinasList, $cutiList, $sortBy);
+        return $this->generateExcel($absensis, $perjalananDinasList, $cutiList, $sortBy, $rangeStart, $rangeEnd);
+    }
+
+    /**
+     * Hitung rentang periode cut-off tanggal 26 bulan sebelumnya s/d
+     * tanggal 25 bulan terpilih.
+     */
+    private function resolveCutOffPeriodRange(int $month, int $year): array
+    {
+        $end = Carbon::create($year, $month, 25, 0, 0, 0, $this->officeTimezone)->endOfDay();
+        $start = Carbon::create($year, $month, 1, 0, 0, 0, $this->officeTimezone)
+            ->subMonthNoOverflow()
+            ->day(26)
+            ->startOfDay();
+
+        return [$start, $end];
     }
 
     /**
      * Tentukan rentang tanggal (start, end) dari filter request yang sama
-     * dipakai untuk absensi, supaya sheet Perjalanan Dinas & Cuti konsisten
-     * dengan periode yang sedang diexport.
+     * dipakai untuk absensi, supaya seluruh sheet Excel konsisten
+     * dengan periode yang sedang diexport (default cut-off 26 - 25).
      */
     private function resolveExportDateRange(Request $request): array
     {
         if ($request->filled('start_date') && $request->filled('end_date')) {
-            return [Carbon::parse($request->start_date, $this->officeTimezone)->startOfDay(), Carbon::parse($request->end_date, $this->officeTimezone)->endOfDay()];
-        }
-
-        if ($request->filled('month') && $request->filled('year')) {
-            $start = Carbon::create((int) $request->year, (int) $request->month, 1, 0, 0, 0, $this->officeTimezone)->startOfMonth();
-            $end = $start->copy()->endOfMonth();
+            $start = Carbon::parse($request->start_date, $this->officeTimezone)->startOfDay();
+            $end = Carbon::parse($request->end_date, $this->officeTimezone)->endOfDay();
+            if ($end->lt($start)) {
+                [$start, $end] = [$end->copy()->startOfDay(), $start->copy()->endOfDay()];
+            }
             return [$start, $end];
         }
 
-        return [null, null];
+        if ($request->filled('month') && $request->filled('year')) {
+            return $this->resolveCutOffPeriodRange((int) $request->month, (int) $request->year);
+        }
+
+        $now = Carbon::now($this->officeTimezone);
+        return $this->resolveCutOffPeriodRange($now->month, $now->year);
     }
 
     /**
@@ -1077,7 +1162,7 @@ class AbsensiController extends Controller
      * SEMUA RINGKASAN MENGGUNAKAN RUMUS SUM/COUNT DARI BARIS DATA,
      * sehingga jika user mengedit data di Excel, ringkasan otomatis menyesuaikan.
      */
-    private function generateExcel($absensis, $perjalananDinasList = null, $cutiList = null, $sortBy = 'tanggal_desc')
+    private function generateExcel($absensis, $perjalananDinasList = null, $cutiList = null, $sortBy = 'tanggal_desc', $rangeStart = null, $rangeEnd = null)
     {
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
@@ -1145,8 +1230,12 @@ class AbsensiController extends Controller
         $sheet->getRowDimension($row)->setRowHeight(32);
         $row++;
 
+        $periodeLabel = ($rangeStart && $rangeEnd)
+            ? 'Periode: ' . $rangeStart->translatedFormat('d F Y') . ' – ' . $rangeEnd->translatedFormat('d F Y') . '   |   '
+            : '';
+
         $sheet->mergeCells("A{$row}:{$lastCol}{$row}");
-        $sheet->setCellValue("A{$row}", 'Dicetak pada ' . Carbon::now($this->officeTimezone)->translatedFormat('d F Y, H:i') . ' WIB');
+        $sheet->setCellValue("A{$row}", $periodeLabel . 'Dicetak pada ' . Carbon::now($this->officeTimezone)->translatedFormat('d F Y, H:i') . ' WIB');
         $sheet->getStyle("A{$row}")->applyFromArray([
             'font' => ['italic' => true, 'size' => 10, 'color' => ['rgb' => 'FFFFFF']],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $colorPrimary]],
@@ -1577,30 +1666,40 @@ class AbsensiController extends Controller
 
         // Grand Total menggunakan SUM dari semua baris data
         $totalKaryawanCount = $groups->count();
-        $grandPairs = [
-            ['Jumlah Karyawan', $totalKaryawanCount],
-            ['Total Hari Kerja (Hadir + Perjalanan Dinas + Cuti)', "=COUNTIF(F{$grandTotalStartRow}:F{$grandTotalEndRow},\"Hadir\")+COUNTIF(F{$grandTotalStartRow}:F{$grandTotalEndRow},\"Perjalanan Dinas\")+COUNTIF(F{$grandTotalStartRow}:F{$grandTotalEndRow},\"Cuti\")"],
-            ['Total Jam Kerja (menit)', "=SUM(H{$grandTotalStartRow}:H{$grandTotalEndRow})"],
-            ['Total Lembur (menit)', "=SUM(I{$grandTotalStartRow}:I{$grandTotalEndRow})"],
-            ['Total Keterlambatan (menit)', "=SUM(G{$grandTotalStartRow}:G{$grandTotalEndRow})"],
-            ['Total Pulang Lebih Awal (menit)', "=SUM(J{$grandTotalStartRow}:J{$grandTotalEndRow})"]
-        ];
-
-        foreach ($grandPairs as [$label, $formula]) {
-            $sheet->mergeCells("A{$row}:F{$row}");
-            $sheet->mergeCells("G{$row}:{$lastCol}{$row}");
-            $sheet->setCellValue("A{$row}", $label);
-            $sheet->setCellValue("G{$row}", $formula);
-            $sheet->getStyle("A{$row}:{$lastCol}{$row}")->applyFromArray([
-                'font' => ['bold' => true, 'size' => 11],
-                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $colorGrandBg]],
-                'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_MEDIUM, 'color' => ['rgb' => $colorPrimary]]],
+        if ($totalKaryawanCount === 0 || $grandTotalStartRow === null || $grandTotalEndRow === null) {
+            $sheet->mergeCells("A{$row}:{$lastCol}{$row}");
+            $sheet->setCellValue("A{$row}", 'Tidak ada data absensi pada periode/filter yang dipilih.');
+            $sheet->getStyle("A{$row}")->applyFromArray([
+                'font' => ['italic' => true, 'color' => ['rgb' => '808080']],
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
             ]);
-            $sheet
-                ->getStyle("G{$row}")
-                ->getAlignment()
-                ->setHorizontal(Alignment::HORIZONTAL_CENTER);
             $row++;
+        } else {
+            $grandPairs = [
+                ['Jumlah Karyawan', $totalKaryawanCount],
+                ['Total Hari Kerja (Hadir + Perjalanan Dinas + Cuti)', "=COUNTIF(F{$grandTotalStartRow}:F{$grandTotalEndRow},\"Hadir\")+COUNTIF(F{$grandTotalStartRow}:F{$grandTotalEndRow},\"Perjalanan Dinas\")+COUNTIF(F{$grandTotalStartRow}:F{$grandTotalEndRow},\"Cuti\")"],
+                ['Total Jam Kerja (menit)', "=SUM(H{$grandTotalStartRow}:H{$grandTotalEndRow})"],
+                ['Total Lembur (menit)', "=SUM(I{$grandTotalStartRow}:I{$grandTotalEndRow})"],
+                ['Total Keterlambatan (menit)', "=SUM(G{$grandTotalStartRow}:G{$grandTotalEndRow})"],
+                ['Total Pulang Lebih Awal (menit)', "=SUM(J{$grandTotalStartRow}:J{$grandTotalEndRow})"]
+            ];
+
+            foreach ($grandPairs as [$label, $formula]) {
+                $sheet->mergeCells("A{$row}:F{$row}");
+                $sheet->mergeCells("G{$row}:{$lastCol}{$row}");
+                $sheet->setCellValue("A{$row}", $label);
+                $sheet->setCellValue("G{$row}", $formula);
+                $sheet->getStyle("A{$row}:{$lastCol}{$row}")->applyFromArray([
+                    'font' => ['bold' => true, 'size' => 11],
+                    'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $colorGrandBg]],
+                    'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_MEDIUM, 'color' => ['rgb' => $colorPrimary]]],
+                ]);
+                $sheet
+                    ->getStyle("G{$row}")
+                    ->getAlignment()
+                    ->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $row++;
+            }
         }
 
         $sheet->freezePane('A4');
@@ -2283,10 +2382,19 @@ class AbsensiController extends Controller
         $maxRangeDays = 31; // batas rentang supaya query & loop tetap ringan
 
         // --------------------------------------------------
-        // 1. Rentang tanggal (dari - sampai)
+        // 1. Rentang tanggal (dari - sampai, atau via Bulan/Tahun periode 26-25)
         // --------------------------------------------------
         $startDate = $this->parseFilterDate($request->input('start_date'));
         $endDate   = $this->parseFilterDate($request->input('end_date'));
+
+        $selectedMonth = $request->filled('month') ? (int) $request->input('month') : null;
+        $selectedYear  = $request->filled('year') ? (int) $request->input('year') : null;
+
+        if ((!$startDate || !$endDate) && $selectedMonth && $selectedYear && $selectedMonth >= 1 && $selectedMonth <= 12) {
+            [$periodStart, $periodEnd] = $this->resolveCutOffPeriodRange($selectedMonth, $selectedYear);
+            $startDate = $startDate ?: $periodStart->startOfDay();
+            $endDate   = $endDate ?: $periodEnd->startOfDay();
+        }
 
         // Kompatibilitas dengan parameter lama "tanggal" (single date)
         if (!$startDate || !$endDate) {
@@ -2424,6 +2532,8 @@ class AbsensiController extends Controller
         $filters = [
             'start_date' => $startDate->format('Y-m-d'),
             'end_date' => $endDate->format('Y-m-d'),
+            'month' => $selectedMonth,
+            'year' => $selectedYear,
             'q' => $q,
             'divisi' => $divisiFilter,
             'status' => $statusFilter,

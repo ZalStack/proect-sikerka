@@ -1,0 +1,153 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Absensi;
+use App\Models\Karyawan;
+use App\Models\SunnahDaily;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use Tests\TestCase;
+
+class Revisi7SpsExportVerifikasiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createKaryawan(array $overrides = []): Karyawan
+    {
+        static $counter = 1;
+        $idx = $counter++;
+
+        return Karyawan::create(array_merge([
+            'kode_pegawai' => 'PEG-' . str_pad((string) $idx, 3, '0', STR_PAD_LEFT),
+            'email' => "user{$idx}@example.com",
+            'kata_sandi' => bcrypt('password123'),
+            'nama_lengkap' => "Karyawan {$idx}",
+            'posisi' => 'karyawan',
+            'jabatan' => 'Staff',
+            'divisi' => 'Operasional',
+            'status' => 'Karyawan Tetap',
+            'tanggal_bergabung' => '2025-01-01',
+        ], $overrides));
+    }
+
+    public function test_sunnah_7sps_allows_last_7_days_and_rejects_older_or_future(): void
+    {
+        $karyawan = $this->createKaryawan();
+        $this->actingAs($karyawan);
+
+        $today = Carbon::today();
+        $hMinus6 = $today->copy()->subDays(6)->format('Y-m-d');
+        $hMinus7 = $today->copy()->subDays(7)->format('Y-m-d');
+        $tomorrow = $today->copy()->addDay()->format('Y-m-d');
+
+        // H-0 (hari ini) diizinkan
+        $resToday = $this->postJson(route('karyawan.sunnah.save'), [
+            'field_name' => 'sholat_tahajud',
+            'tanggal' => $today->format('Y-m-d'),
+            'sholat_tahajud' => true,
+        ]);
+        $resToday->assertStatus(200)->assertJson(['success' => true]);
+
+        // H-6 (hari ke-7 mundur) diizinkan
+        $resH6 = $this->postJson(route('karyawan.sunnah.save'), [
+            'field_name' => 'sholat_tahajud',
+            'tanggal' => $hMinus6,
+            'sholat_tahajud' => true,
+        ]);
+        $resH6->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertTrue(SunnahDaily::where('karyawan_id', $karyawan->id)->whereDate('tanggal', $hMinus6)->exists());
+
+        // H-7 ditolak (422)
+        $resH7 = $this->postJson(route('karyawan.sunnah.save'), [
+            'field_name' => 'sholat_tahajud',
+            'tanggal' => $hMinus7,
+            'sholat_tahajud' => true,
+        ]);
+        $resH7->assertStatus(422)->assertJson(['success' => false]);
+
+        // Besok ditolak (422)
+        $resTomorrow = $this->postJson(route('karyawan.sunnah.save'), [
+            'field_name' => 'sholat_tahajud',
+            'tanggal' => $tomorrow,
+            'sholat_tahajud' => true,
+        ]);
+        $resTomorrow->assertStatus(422)->assertJson(['success' => false]);
+    }
+
+    public function test_export_excel_uses_cutoff_26_to_25_and_includes_alpha_for_missing_days(): void
+    {
+        $hr = $this->createKaryawan(['posisi' => 'hr', 'nama_lengkap' => 'HR Manager']);
+        $karyawanHadir = $this->createKaryawan(['nama_lengkap' => 'Ahmad Hadir']);
+        $karyawanKosong = $this->createKaryawan(['nama_lengkap' => 'Budi Tanpa Absen']);
+
+        Absensi::create([
+            'karyawan_id' => $karyawanHadir->id,
+            'tanggal' => '2026-12-01',
+            'check_in' => '07:40:00',
+            'check_out' => '16:10:00',
+            'status' => 'Hadir',
+            'total_jam_kerja' => 8,
+        ]);
+
+        $this->actingAs($hr);
+
+        $response = $this->get(route('hr.absensi.export', [
+            'month' => 12,
+            'year' => 2026,
+        ]));
+
+        $response->assertStatus(200);
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'absensi_test_') . '.xlsx';
+        file_put_contents($tmpFile, $response->streamedContent());
+
+        try {
+            $spreadsheet = IOFactory::load($tmpFile);
+            $sheet = $spreadsheet->getActiveSheet();
+            $rows = $sheet->toArray(null, false, false, false);
+            $flatText = collect($rows)->flatten()->filter()->implode("\n");
+
+            // Periode cut-off 26 Nov - 25 Des 2026 tercantum
+            $this->assertStringContainsString('26 November 2026', $flatText);
+            $this->assertStringContainsString('25 Desember 2026', $flatText);
+
+            // Kedua karyawan (termasuk yang tidak punya record absensi sama sekali) muncul
+            $this->assertStringContainsString('AHMAD HADIR', $flatText);
+            $this->assertStringContainsString('BUDI TANPA ABSEN', $flatText);
+
+            // Status Alpha dan Hadir muncul
+            $this->assertStringContainsString('Alpha', $flatText);
+            $this->assertStringContainsString('Hadir', $flatText);
+
+            // Tanggal 26-11-2026 dan 25-12-2026 muncul
+            $this->assertStringContainsString('26-11-2026', $flatText);
+            $this->assertStringContainsString('25-12-2026', $flatText);
+
+            // Pastikan DB tidak dikotori baris Alpha sintetis
+            $this->assertEquals(1, Absensi::count());
+        } finally {
+            @unlink($tmpFile);
+        }
+    }
+
+    public function test_verifikasi_index_supports_month_and_year_cutoff_26_to_25(): void
+    {
+        $hr = $this->createKaryawan(['posisi' => 'hr', 'nama_lengkap' => 'HR Manager']);
+        $this->actingAs($hr);
+
+        $response = $this->get(route('hr.absensi.verifikasi', [
+            'month' => 12,
+            'year' => 2026,
+        ]));
+
+        $response->assertStatus(200);
+        $response->assertViewHas('filters', function ($filters) {
+            return $filters['start_date'] === '2026-11-26'
+                && $filters['end_date'] === '2026-12-25'
+                && (int) $filters['month'] === 12
+                && (int) $filters['year'] === 2026;
+        });
+    }
+}

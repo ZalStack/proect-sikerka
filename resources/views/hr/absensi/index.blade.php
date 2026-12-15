@@ -211,6 +211,7 @@
                         </div>
                         <p class="text-xs text-gray-400 sm:col-span-2 lg:col-span-7 -mt-1">
                             * Kalau "Dari Tanggal" &amp; "Sampai Tanggal" diisi, filter Bulan/Tahun akan diabaikan.
+                            Saat klik <strong>Export CSV</strong> dengan filter Bulan/Tahun, periode otomatis menggunakan cut-off <strong>tgl 26 – 25</strong> untuk seluruh karyawan (termasuk status <strong>Alpha</strong>).
                             @if (($sortBy ?? '') === 'paling_telat')
                                 <span class="text-[#ec1d1d] font-medium"> • Data diurutkan berdasarkan total keterlambatan terbanyak.</span>
                             @endif

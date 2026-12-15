@@ -47,7 +47,7 @@
                 </div>
             </div>
 
-            <!-- Pemilih Tanggal: Hari Ini / Kemarin (H-1) -->
+            <!-- Pemilih Tanggal: 7 Hari Terakhir (H-6 s/d Hari Ini) -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300 p-4 sm:p-6 mb-6">
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
                     <div>
@@ -55,19 +55,25 @@
                             📅 {{ $selectedDate->locale('id')->isoFormat('dddd, D MMMM YYYY') }}
                             @if($selectedDate->isSameDay($yesterday))
                                 <span class="text-[10px] sm:text-xs font-normal text-[#27438D]">(Kemarin)</span>
+                            @elseif(!$selectedDate->isSameDay($today))
+                                <span class="text-[10px] sm:text-xs font-normal text-[#27438D]">({{ $selectedDate->diffInDays($today) }} hari lalu)</span>
                             @endif
                         </h2>
-                        <div class="flex flex-wrap gap-2">
-                            <a href="{{ route('karyawan.sunnah.dashboard') }}"
-                               class="px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 {{ $selectedDate->isSameDay($today) ? 'bg-[#27438D] text-white shadow-md' : 'bg-[#F5F5F5] text-[#1B1B1B] hover:bg-gray-200 hover:shadow-md' }}">
-                                Hari Ini
-                            </a>
-                            <a href="{{ route('karyawan.sunnah.dashboard', ['tanggal' => $yesterday->format('Y-m-d')]) }}"
-                               class="px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 {{ $selectedDate->isSameDay($yesterday) ? 'bg-[#27438D] text-white shadow-md' : 'bg-[#F5F5F5] text-[#1B1B1B] hover:bg-gray-200 hover:shadow-md' }}">
-                                Kemarin
-                            </a>
+                        <div class="flex flex-wrap gap-1.5 sm:gap-2">
+                            @foreach($availableDates as $dateItem)
+                                @php
+                                    $isSelected = $selectedDate->isSameDay($dateItem['date']);
+                                    $href = $dateItem['is_today']
+                                        ? route('karyawan.sunnah.dashboard')
+                                        : route('karyawan.sunnah.dashboard', ['tanggal' => $dateItem['iso']]);
+                                @endphp
+                                <a href="{{ $href }}"
+                                   class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 {{ $isSelected ? 'bg-[#27438D] text-white shadow-md' : 'bg-[#F5F5F5] text-[#1B1B1B] hover:bg-gray-200 hover:shadow-md' }}">
+                                    {{ $dateItem['label'] }}
+                                </a>
+                            @endforeach
                         </div>
-                        <p class="text-[10px] sm:text-xs text-[#27438D] mt-2">Checklist hanya dapat diisi untuk hari ini atau (kemarin).</p>
+                        <p class="text-[10px] sm:text-xs text-[#27438D] mt-2">Checklist dapat diisi untuk 7 hari terakhir (H-6 s/d hari ini).</p>
                     </div>
                     <div>
                         <div id="today-status-empty" class="{{ $todayData ? 'hidden' : '' }}">

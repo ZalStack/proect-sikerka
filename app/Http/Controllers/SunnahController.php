@@ -17,16 +17,36 @@ class SunnahController extends Controller
         $user = Auth::user();
         $today = Carbon::today();
         $yesterday = Carbon::yesterday();
+        $minDate = $today->copy()->subDays(6); // Masa tenggang 7 hari terakhir (H-6 s/d hari ini)
         $month = Carbon::now()->month;
         $year = Carbon::now()->year;
 
-        // Karyawan hanya boleh mengisi/melihat checklist untuk hari ini atau kemarin
+        // Karyawan boleh mengisi/melihat checklist untuk 7 hari terakhir (H-6 s/d hari ini)
         $selectedDate = $today;
         if ($request->filled('tanggal')) {
-            $requested = Carbon::parse($request->input('tanggal'))->startOfDay();
-            if ($requested->isSameDay($yesterday)) {
-                $selectedDate = $yesterday;
+            try {
+                $requested = Carbon::parse($request->input('tanggal'))->startOfDay();
+                if ($requested->betweenIncluded($minDate, $today)) {
+                    $selectedDate = $requested;
+                }
+            } catch (\Throwable $e) {
+                // Abaikan tanggal tidak valid, tetap pakai hari ini
             }
+        }
+
+        // Susun daftar 7 hari terakhir (dari H-6 sampai Hari Ini) untuk tombol pemilih tanggal
+        $availableDates = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $d = $today->copy()->subDays($i);
+            $availableDates[] = [
+                'date' => $d,
+                'iso' => $d->format('Y-m-d'),
+                'is_today' => $d->isSameDay($today),
+                'is_yesterday' => $d->isSameDay($yesterday),
+                'label' => $d->isSameDay($today)
+                    ? 'Hari Ini'
+                    : ($d->isSameDay($yesterday) ? 'Kemarin' : $d->locale('id')->isoFormat('ddd, D MMM')),
+            ];
         }
 
         $todayData = SunnahDaily::where('karyawan_id', $user->id)
@@ -77,6 +97,8 @@ class SunnahController extends Controller
             'year',
             'today',
             'yesterday',
+            'minDate',
+            'availableDates',
             'selectedDate'
         ));
     }
@@ -87,7 +109,7 @@ class SunnahController extends Controller
         try {
             $user = Auth::user();
             $today = Carbon::today();
-            $yesterday = Carbon::yesterday();
+            $minDate = $today->copy()->subDays(6); // Masa tenggang 7 hari terakhir (H-6 s/d hari ini)
 
             $config = SunnahDaily::getPoinConfig();
             $fields = array_keys($config);
@@ -97,18 +119,16 @@ class SunnahController extends Controller
                 'tanggal' => 'nullable|date',
             ]);
 
-            // Karyawan hanya boleh mengisi untuk hari ini atau 1 hari kebelakang (kemarin)
+            // Karyawan hanya boleh mengisi untuk 7 hari terakhir (H-6 s/d hari ini)
             $tanggal = $today;
             if ($request->filled('tanggal')) {
                 $parsed = Carbon::parse($request->input('tanggal'))->startOfDay();
-                if ($parsed->isSameDay($yesterday)) {
-                    $tanggal = $yesterday;
-                } elseif ($parsed->isSameDay($today)) {
-                    $tanggal = $today;
+                if ($parsed->betweenIncluded($minDate, $today)) {
+                    $tanggal = $parsed;
                 } else {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Checklist hanya dapat diisi untuk hari ini atau kemarin (H-1).',
+                        'message' => 'Checklist hanya dapat diisi untuk 7 hari terakhir (termasuk hari ini).',
                     ], 422);
                 }
             }
