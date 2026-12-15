@@ -100,7 +100,7 @@
                                 </a>
                             @endforeach
                         </div>
-                        <p class="text-[10px] sm:text-xs text-[#27438D] mt-2.5">Checklist dapat diisi untuk 7 hari terakhir (H-6 s/d hari ini).</p>
+                        <p class="text-[10px] sm:text-xs text-[#27438D] mt-2.5">Checklist dapat diisi untuk 7 hari terakhir.</p>
                     </div>
                     <div>
                         <div id="today-status-empty" class="{{ $todayData ? 'hidden' : '' }}">
