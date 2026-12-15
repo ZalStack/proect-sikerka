@@ -2550,7 +2550,17 @@ class AbsensiController extends Controller
             'status' => $statusFilter,
         ];
 
-        return view('hr.absensi.verifikasi', compact('paginator', 'stats', 'filters', 'divisiList'));
+        $karyawanSuggestions = Karyawan::orderBy('nama_lengkap')
+            ->get(['id', 'nama_lengkap', 'kode_pegawai', 'jabatan', 'divisi'])
+            ->map(fn ($k) => [
+                'nama' => $k->nama_lengkap,
+                'kode' => $k->kode_pegawai ?? '',
+                'jabatan' => $k->jabatan ?? '',
+                'divisi' => $k->divisi ?? '',
+            ])
+            ->values();
+
+        return view('hr.absensi.verifikasi', compact('paginator', 'stats', 'filters', 'divisiList', 'karyawanSuggestions'));
     }
 
     /**

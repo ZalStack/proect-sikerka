@@ -157,12 +157,15 @@
                                 @endfor
                             </select>
                         </div>
-                        <div class="verifikasi-col-search">
+                        <div class="verifikasi-col-search relative">
                             <label for="searchEmployee" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Cari Karyawan</label>
                             <input type="text" id="searchEmployee" name="q" value="{{ $filters['q'] }}"
                                    placeholder="Nama / Kode / Jabatan..." autocomplete="off"
-                                   @if($filters['q'] !== '') autofocus @endif
+                                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="employeeSuggestions"
                                    class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
+                            <div id="employeeSuggestions" role="listbox"
+                                 class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-40 max-h-60 overflow-y-auto divide-y divide-gray-100">
+                            </div>
                         </div>
                         <div class="verifikasi-col-divisi">
                             <label for="filterDivisi" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Divisi</label>
@@ -923,19 +926,148 @@ function syncPeriodDatesOnly() {
 });
 
 // ==========================================================
+// AUTOCOMPLETE SUGGESTION CARI KARYAWAN (ArrowUp/Down/Enter)
+// ==========================================================
+const ALL_KARYAWAN_SUGGESTIONS = @json($karyawanSuggestions ?? []);
+
+(function initEmployeeAutocomplete() {
+    const inputEl = document.getElementById('searchEmployee');
+    const listEl  = document.getElementById('employeeSuggestions');
+    if (!inputEl || !listEl) return;
+
+    let matches = [];
+    let activeIndex = -1;
+
+    function closeList() {
+        listEl.classList.add('hidden');
+        listEl.innerHTML = '';
+        inputEl.setAttribute('aria-expanded', 'false');
+        activeIndex = -1;
+        matches = [];
+    }
+
+    function selectItem(item) {
+        if (!item) return;
+        inputEl.value = item.nama;
+        closeList();
+    }
+
+    function updateHighlight() {
+        const rows = listEl.querySelectorAll('[data-suggest-idx]');
+        rows.forEach((row, idx) => {
+            if (idx === activeIndex) {
+                row.classList.add('bg-[#00a2e9]/10', 'text-[#161758]');
+                row.classList.remove('hover:bg-gray-50');
+                row.scrollIntoView({ block: 'nearest' });
+            } else {
+                row.classList.remove('bg-[#00a2e9]/10', 'text-[#161758]');
+                row.classList.add('hover:bg-gray-50');
+            }
+        });
+    }
+
+    function renderSuggestions(keyword) {
+        const q = keyword.trim().toLowerCase();
+        if (!q) {
+            closeList();
+            return;
+        }
+
+        matches = ALL_KARYAWAN_SUGGESTIONS.filter(item =>
+            (item.nama && item.nama.toLowerCase().includes(q)) ||
+            (item.kode && item.kode.toLowerCase().includes(q)) ||
+            (item.jabatan && item.jabatan.toLowerCase().includes(q))
+        ).slice(0, 10);
+
+        if (matches.length === 0) {
+            listEl.innerHTML = '<div class="px-3 py-2.5 text-xs text-gray-400 italic">Tidak ada karyawan yang cocok</div>';
+            listEl.classList.remove('hidden');
+            inputEl.setAttribute('aria-expanded', 'true');
+            activeIndex = -1;
+            return;
+        }
+
+        listEl.innerHTML = '';
+        matches.forEach((item, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.setAttribute('role', 'option');
+            btn.dataset.suggestIdx = String(idx);
+            btn.className = 'w-full text-left px-3 py-2 hover:bg-gray-50 transition-colors flex flex-col gap-0.5 cursor-pointer';
+
+            const title = document.createElement('span');
+            title.className = 'text-xs font-semibold text-gray-800 truncate';
+            title.textContent = item.nama;
+
+            const sub = document.createElement('span');
+            sub.className = 'text-[10px] text-gray-400 truncate';
+            const metaParts = [item.kode, item.jabatan, item.divisi].filter(Boolean);
+            sub.textContent = metaParts.join(' • ');
+
+            btn.appendChild(title);
+            if (metaParts.length > 0) btn.appendChild(sub);
+
+            btn.addEventListener('mousedown', function (e) {
+                e.preventDefault(); // cegah blur menutup list sebelum klik terpilih
+                selectItem(item);
+            });
+
+            listEl.appendChild(btn);
+        });
+
+        activeIndex = -1;
+        listEl.classList.remove('hidden');
+        inputEl.setAttribute('aria-expanded', 'true');
+    }
+
+    inputEl.addEventListener('input', function () {
+        renderSuggestions(inputEl.value);
+    });
+
+    inputEl.addEventListener('focus', function () {
+        if (inputEl.value.trim() !== '') {
+            renderSuggestions(inputEl.value);
+        }
+    });
+
+    inputEl.addEventListener('keydown', function (e) {
+        if (listEl.classList.contains('hidden') || matches.length === 0) {
+            return;
+        }
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            activeIndex = (activeIndex + 1) % matches.length;
+            updateHighlight();
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            activeIndex = activeIndex <= 0 ? matches.length - 1 : activeIndex - 1;
+            updateHighlight();
+        } else if (e.key === 'Enter') {
+            if (activeIndex >= 0 && matches[activeIndex]) {
+                e.preventDefault();
+                selectItem(matches[activeIndex]);
+            } else {
+                closeList();
+            }
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            closeList();
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        if (!inputEl.contains(e.target) && !listEl.contains(e.target)) {
+            closeList();
+        }
+    });
+})();
+
+// ==========================================================
 // INIT
 // ==========================================================
 document.addEventListener('DOMContentLoaded', function () {
     getHrLocation();
-
-    // Pertahankan fokus & posisi kursor di kolom pencarian
-    // setelah halaman reload karena filter server-side.
-    const searchEl = document.getElementById('searchEmployee');
-    if (searchEl && searchEl.value && (document.activeElement === searchEl || document.activeElement === document.body)) {
-        searchEl.focus();
-        const len = searchEl.value.length;
-        try { searchEl.setSelectionRange(len, len); } catch (e) {}
-    }
 });
 </script>
 @endsection
