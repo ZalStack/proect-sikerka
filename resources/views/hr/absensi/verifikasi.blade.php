@@ -104,11 +104,11 @@
                         align-items: flex-end;
                         gap: 0.625rem;
                     }
-                    .verifikasi-col-date   { width: 145px; flex: 0 0 145px; }
+                    .verifikasi-col-date   { width: 142px; flex: 0 0 142px; }
                     .verifikasi-col-month  { width: 120px; flex: 0 0 120px; }
-                    .verifikasi-col-search { flex: 1 1 130px; min-width: 130px; }
-                    .verifikasi-col-divisi { width: 125px; flex: 0 0 125px; }
-                    .verifikasi-col-status { width: 155px; flex: 0 0 155px; }
+                    .verifikasi-col-search { flex: 1 1 130px; min-width: 130px; max-width: 185px; }
+                    .verifikasi-col-divisi { width: auto; min-width: 160px; max-width: 250px; flex: 0 1 auto; }
+                    .verifikasi-col-status { width: 160px; flex: 0 0 160px; }
                 }
             </style>
             <div class="bg-white rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300 p-5 sm:p-6 mb-6">
