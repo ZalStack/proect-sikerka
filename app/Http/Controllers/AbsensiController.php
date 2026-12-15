@@ -1203,7 +1203,7 @@ class AbsensiController extends Controller
         // ==========================================================
         $columns = ['No', 'Tanggal', 'Hari', 'Check In', 'Check Out', 'Status', 'Terlambat (menit)', 'Total Jam Kerja (menit)', 'Lembur (menit)', 'Pulang Lebih Awal (menit)', 'Keterangan'];
         $lastCol = 'K';
-        $colWidths = ['A' => 5, 'B' => 13, 'C' => 12, 'D' => 12, 'E' => 12, 'F' => 17, 'G' => 16, 'H' => 18, 'I' => 16, 'J' => 20, 'K' => 34];
+        $colWidths = ['A' => 5, 'B' => 13, 'C' => 12, 'D' => 12, 'E' => 12, 'F' => 17, 'G' => 16, 'H' => 18, 'I' => 16, 'J' => 20, 'K' => 48];
 
         foreach ($colWidths as $col => $width) {
             $sheet->getColumnDimension($col)->setWidth($width);
@@ -1417,7 +1417,12 @@ class AbsensiController extends Controller
                     'font' => ['size' => 10],
                 ]);
                 $sheet->getStyle("K{$row}")->getAlignment()->setWrapText(true);
-                $sheet->getRowDimension($row)->setRowHeight(-1);
+                $ketText = (string) ($sheet->getCell("K{$row}")->getValue() ?? '-');
+                $wrappedLines = 0;
+                foreach (explode("\n", $ketText) as $part) {
+                    $wrappedLines += max(1, (int) ceil(mb_strlen(trim($part)) / 42));
+                }
+                $sheet->getRowDimension($row)->setRowHeight(max(20, ($wrappedLines * 15) + 6));
 
                 // Alignment center untuk kolom tertentu
                 $sheet
