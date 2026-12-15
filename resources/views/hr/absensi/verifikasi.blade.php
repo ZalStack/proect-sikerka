@@ -89,18 +89,18 @@
             <div class="bg-white rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300 p-5 sm:p-6 mb-6">
                 <form action="{{ route('hr.absensi.verifikasi') }}" method="GET" id="filterForm"
                       class="flex flex-col gap-3">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-3">
-                        <div class="w-full lg:w-[165px]">
-                            <label for="startDate" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Tanggal Absensi Dari</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-nowrap lg:items-end gap-2.5">
+                        <div class="w-full lg:w-[148px] lg:shrink-0">
+                            <label for="startDate" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5 truncate">Tanggal Dari</label>
                             <input type="date" id="startDate" name="start_date" value="{{ $filters['start_date'] }}"
-                                   class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
+                                   class="w-full px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
                         </div>
-                        <div class="w-full lg:w-[165px]">
-                            <label for="endDate" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Tanggal Absensi Sampai</label>
+                        <div class="w-full lg:w-[148px] lg:shrink-0">
+                            <label for="endDate" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5 truncate">Tanggal Sampai</label>
                             <input type="date" id="endDate" name="end_date" value="{{ $filters['end_date'] }}"
-                                   class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
+                                   class="w-full px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
                         </div>
-                        <div class="w-full lg:w-[130px]">
+                        <div class="w-full lg:w-[125px] lg:shrink-0">
                             <label for="filterMonth" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Bulan</label>
                             <select id="filterMonth" name="month"
                                     class="w-full px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
@@ -117,40 +117,27 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="w-full lg:w-[95px]">
-                            <label for="filterYear" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Tahun</label>
-                            @php
-                                $currentYear = (int) \Carbon\Carbon::now('Asia/Jakarta')->year;
-                                $activeYear = (int) ($filters['year'] ?? $currentYear);
-                            @endphp
-                            <select id="filterYear" name="year"
-                                    class="w-full px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
-                                @for ($y = $currentYear + 1; $y >= $currentYear - 4; $y--)
-                                    <option value="{{ $y }}" @selected($activeYear === $y)>{{ $y }}</option>
-                                @endfor
-                            </select>
-                        </div>
-                        <div class="w-full lg:w-[175px]">
+                        <div class="w-full lg:flex-1 lg:min-w-[140px]">
                             <label for="searchEmployee" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Cari Karyawan</label>
                             <input type="text" id="searchEmployee" name="q" value="{{ $filters['q'] }}"
                                    placeholder="Nama / Kode / Jabatan..." autocomplete="off"
                                    @if($filters['q'] !== '') autofocus @endif
                                    class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
                         </div>
-                        <div class="w-full lg:w-[135px]">
+                        <div class="w-full lg:w-[125px] lg:shrink-0">
                             <label for="filterDivisi" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Divisi</label>
                             <select id="filterDivisi" name="divisi"
-                                    class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
+                                    class="w-full px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
                                 <option value="">Semua</option>
                                 @foreach ($divisiList as $divisi)
                                     <option value="{{ $divisi }}" @selected($filters['divisi'] === $divisi)>{{ $divisi }}</option>
                                 @endforeach
                             </select>
                         </div>
-                        <div class="w-full lg:w-[160px]">
+                        <div class="w-full lg:w-[155px] lg:shrink-0">
                             <label for="filterStatus" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Status</label>
                             <select id="filterStatus" name="status"
-                                    class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
+                                    class="w-full px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
                                 <option value="">Semua</option>
                                 @foreach (['Hadir', 'Izin', 'Sakit', 'Perjalanan Dinas', 'Cuti', 'Alpha'] as $statusOption)
                                     <option value="{{ $statusOption }}" @selected($filters['status'] === $statusOption)>{{ $statusOption }}</option>
@@ -161,7 +148,7 @@
                     <div class="flex flex-wrap gap-2">
                         <button type="submit" class="px-5 py-2.5 bg-[#00a2e9] text-white rounded-xl hover:bg-[#0088c4] transition-all duration-200 text-sm font-medium shadow-sm">Filter</button>
                         <a href="{{ route('hr.absensi.verifikasi') }}" class="px-5 py-2.5 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition-all duration-200 text-sm font-medium">Reset</a>
-                        <span class="px-3 py-2.5 text-xs text-gray-400 self-center">Maksimal rentang 31 hari • Pilih Bulan &amp; Tahun untuk rentang otomatis tgl 26 – 25</span>
+                        <span class="px-3 py-2.5 text-xs text-gray-400 self-center">Maksimal rentang 31 hari • Pilih Bulan untuk rentang otomatis tgl 26 – 25 (tahun berjalan)</span>
                     </div>
                 </form>
             </div>
@@ -813,7 +800,6 @@ function buildVerifikasiUrl(resetPage) {
     const startEl = document.getElementById('startDate');
     const endEl   = document.getElementById('endDate');
     const monthEl = document.getElementById('filterMonth');
-    const yearEl  = document.getElementById('filterYear');
     const qEl     = document.getElementById('searchEmployee');
     const divEl   = document.getElementById('filterDivisi');
     const stsEl   = document.getElementById('filterStatus');
@@ -821,15 +807,13 @@ function buildVerifikasiUrl(resetPage) {
     params.set('start_date', startEl ? startEl.value : '');
     params.set('end_date', endEl ? endEl.value : '');
     params.delete('tanggal'); // parameter lama sudah tidak dipakai
+    params.delete('year');    // tahun otomatis mengikuti tahun berjalan
 
     const m = monthEl ? monthEl.value : '';
-    const y = yearEl ? yearEl.value : '';
     if (m) {
         params.set('month', m);
-        if (y) params.set('year', y);
     } else {
         params.delete('month');
-        params.delete('year');
     }
 
     const q = qEl ? qEl.value.trim() : '';
@@ -850,17 +834,16 @@ function applyFilterNow() {
     window.location.href = buildVerifikasiUrl(true);
 }
 
-// Saat Periode Bulan / Tahun berubah -> otomatis isi Tanggal Dari (26 bln lalu) & Sampai (25 bln dipilih)
+// Saat Bulan berubah -> otomatis isi Tanggal Dari (26 bln lalu) & Sampai (25 bln dipilih) mengikuti tahun berjalan
 function syncPeriodDatesAndApply() {
     const monthEl = document.getElementById('filterMonth');
-    const yearEl  = document.getElementById('filterYear');
     const startEl = document.getElementById('startDate');
     const endEl   = document.getElementById('endDate');
 
     const month = parseInt(monthEl ? monthEl.value : '', 10);
-    const year  = parseInt(yearEl ? yearEl.value : '', 10);
+    const year  = {{ (int) \Carbon\Carbon::now('Asia/Jakarta')->year }};
 
-    if (!month || !year) return;
+    if (!month) return;
 
     const prevMonth = month === 1 ? 12 : month - 1;
     const prevYear  = month === 1 ? year - 1 : year;
@@ -872,10 +855,8 @@ function syncPeriodDatesAndApply() {
     applyFilterNow();
 }
 
-['filterMonth', 'filterYear'].forEach(function (id) {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener('change', syncPeriodDatesAndApply);
-});
+const filterMonthEl = document.getElementById('filterMonth');
+if (filterMonthEl) filterMonthEl.addEventListener('change', syncPeriodDatesAndApply);
 
 // Jika user ubah tanggal manual, kosongkan pilihan Periode Bulan agar tidak membingungkan
 ['startDate', 'endDate'].forEach(function (id) {

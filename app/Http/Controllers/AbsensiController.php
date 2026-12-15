@@ -2388,9 +2388,9 @@ class AbsensiController extends Controller
         $endDate   = $this->parseFilterDate($request->input('end_date'));
 
         $selectedMonth = $request->filled('month') ? (int) $request->input('month') : null;
-        $selectedYear  = $request->filled('year') ? (int) $request->input('year') : null;
+        $selectedYear  = $request->filled('year') ? (int) $request->input('year') : $today->year;
 
-        if ((!$startDate || !$endDate) && $selectedMonth && $selectedYear && $selectedMonth >= 1 && $selectedMonth <= 12) {
+        if ((!$startDate || !$endDate) && $selectedMonth && $selectedMonth >= 1 && $selectedMonth <= 12) {
             [$periodStart, $periodEnd] = $this->resolveCutOffPeriodRange($selectedMonth, $selectedYear);
             $startDate = $startDate ?: $periodStart->startOfDay();
             $endDate   = $endDate ?: $periodEnd->startOfDay();
