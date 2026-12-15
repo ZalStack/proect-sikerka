@@ -68,9 +68,9 @@
                         <h2 class="flex items-center justify-between gap-2 text-base sm:text-lg font-semibold text-[#161758] mb-2.5">
                             <span>📅 {{ $selectedDate->locale('id')->isoFormat('dddd, D MMMM YYYY') }}</span>
                             @if($selectedDate->isSameDay($today))
-                                <span class="text-base sm:text-lg font-semibold text-[#27438D] shrink-0">(Hari Ini)</span>
+                                <span class="text-xs sm:text-sm font-normal text-[#27438D] shrink-0">(Hari Ini)</span>
                             @elseif($selectedDate->isSameDay($yesterday))
-                                <span class="text-base sm:text-lg font-semibold text-[#27438D] shrink-0">(Kemarin)</span>
+                                <span class="text-xs sm:text-sm font-normal text-[#27438D] shrink-0">(Kemarin)</span>
                             @endif
                         </h2>
                         <div class="sunnah-week-strip">
