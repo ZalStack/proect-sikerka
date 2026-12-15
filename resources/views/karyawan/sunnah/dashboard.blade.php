@@ -65,14 +65,12 @@
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300 p-4 sm:p-6 mb-6">
                 <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 sm:gap-4">
                     <div class="w-full sm:flex-1">
-                        <h2 class="text-base sm:text-lg font-semibold text-[#161758] mb-2.5">
-                            📅 {{ $selectedDate->locale('id')->isoFormat('dddd, D MMMM YYYY') }}
+                        <h2 class="flex items-center justify-between gap-2 text-base sm:text-lg font-semibold text-[#161758] mb-2.5">
+                            <span>📅 {{ $selectedDate->locale('id')->isoFormat('dddd, D MMMM YYYY') }}</span>
                             @if($selectedDate->isSameDay($today))
-                                <span class="text-[10px] sm:text-xs font-normal text-[#27438D]">(Hari Ini)</span>
+                                <span class="text-base sm:text-lg font-semibold text-[#27438D] shrink-0">(Hari Ini)</span>
                             @elseif($selectedDate->isSameDay($yesterday))
-                                <span class="text-[10px] sm:text-xs font-normal text-[#27438D]">(Kemarin)</span>
-                            @else
-                                <span class="text-[10px] sm:text-xs font-normal text-[#27438D]">({{ $selectedDate->diffInDays($today) }} hari lalu)</span>
+                                <span class="text-base sm:text-lg font-semibold text-[#27438D] shrink-0">(Kemarin)</span>
                             @endif
                         </h2>
                         <div class="sunnah-week-strip">
