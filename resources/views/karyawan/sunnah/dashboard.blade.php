@@ -48,32 +48,61 @@
             </div>
 
             <!-- Pemilih Tanggal: 7 Hari Terakhir (H-6 s/d Hari Ini) -->
+            <style>
+                .sunnah-week-strip {
+                    display: grid;
+                    grid-template-columns: repeat(7, minmax(0, 1fr));
+                    gap: 0.375rem;
+                    width: 100%;
+                }
+                @media (min-width: 640px) {
+                    .sunnah-week-strip {
+                        gap: 0.5rem;
+                        max-width: 560px;
+                    }
+                }
+            </style>
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300 p-4 sm:p-6 mb-6">
-                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
-                    <div>
-                        <h2 class="text-base sm:text-lg font-semibold text-[#161758] mb-2">
+                <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 sm:gap-4">
+                    <div class="w-full sm:flex-1">
+                        <h2 class="text-base sm:text-lg font-semibold text-[#161758] mb-2.5">
                             📅 {{ $selectedDate->locale('id')->isoFormat('dddd, D MMMM YYYY') }}
-                            @if($selectedDate->isSameDay($yesterday))
+                            @if($selectedDate->isSameDay($today))
+                                <span class="text-[10px] sm:text-xs font-normal text-[#27438D]">(Hari Ini)</span>
+                            @elseif($selectedDate->isSameDay($yesterday))
                                 <span class="text-[10px] sm:text-xs font-normal text-[#27438D]">(Kemarin)</span>
-                            @elseif(!$selectedDate->isSameDay($today))
+                            @else
                                 <span class="text-[10px] sm:text-xs font-normal text-[#27438D]">({{ $selectedDate->diffInDays($today) }} hari lalu)</span>
                             @endif
                         </h2>
-                        <div class="flex flex-wrap gap-1.5 sm:gap-2">
+                        <div class="sunnah-week-strip">
                             @foreach($availableDates as $dateItem)
                                 @php
                                     $isSelected = $selectedDate->isSameDay($dateItem['date']);
                                     $href = $dateItem['is_today']
                                         ? route('karyawan.sunnah.dashboard')
                                         : route('karyawan.sunnah.dashboard', ['tanggal' => $dateItem['iso']]);
+                                    $dayShort = $dateItem['date']->copy()->locale('id')->isoFormat('ddd');
+                                    $dayNum   = $dateItem['date']->format('j');
                                 @endphp
                                 <a href="{{ $href }}"
-                                   class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 {{ $isSelected ? 'bg-[#27438D] text-white shadow-md' : 'bg-[#F5F5F5] text-[#1B1B1B] hover:bg-gray-200 hover:shadow-md' }}">
-                                    {{ $dateItem['label'] }}
+                                   title="{{ $dateItem['date']->copy()->locale('id')->isoFormat('dddd, D MMMM YYYY') }}"
+                                   class="flex flex-col items-center justify-center py-2 px-1 rounded-xl text-center transition-all duration-200 border {{ $isSelected ? 'bg-[#27438D] text-white border-[#27438D] shadow-md' : 'bg-[#F5F5F5] text-[#1B1B1B] border-transparent hover:bg-gray-200 hover:shadow-sm' }}">
+                                    <span class="text-[10px] sm:text-xs font-medium leading-tight {{ $isSelected ? 'text-white/85' : 'text-gray-500' }}">
+                                        {{ $dayShort }}
+                                    </span>
+                                    <span class="text-sm sm:text-base font-bold leading-tight mt-0.5">
+                                        {{ $dayNum }}
+                                    </span>
+                                    @if($dateItem['is_today'])
+                                        <span class="w-1.5 h-1.5 rounded-full mt-1 {{ $isSelected ? 'bg-[#FCC626]' : 'bg-[#27438D]' }}" title="Hari Ini"></span>
+                                    @else
+                                        <span class="w-1.5 h-1.5 mt-1"></span>
+                                    @endif
                                 </a>
                             @endforeach
                         </div>
-                        <p class="text-[10px] sm:text-xs text-[#27438D] mt-2">Checklist dapat diisi untuk 7 hari terakhir (H-6 s/d hari ini).</p>
+                        <p class="text-[10px] sm:text-xs text-[#27438D] mt-2.5">Checklist dapat diisi untuk 7 hari terakhir (H-6 s/d hari ini).</p>
                     </div>
                     <div>
                         <div id="today-status-empty" class="{{ $todayData ? 'hidden' : '' }}">
