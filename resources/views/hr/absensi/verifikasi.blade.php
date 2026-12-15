@@ -104,11 +104,11 @@
                         align-items: flex-end;
                         gap: 0.625rem;
                     }
-                    .verifikasi-col-date   { width: 142px; flex: 0 0 142px; }
-                    .verifikasi-col-month  { width: 120px; flex: 0 0 120px; }
-                    .verifikasi-col-search { flex: 1 1 130px; min-width: 130px; max-width: 185px; }
-                    .verifikasi-col-divisi { width: auto; min-width: 160px; max-width: 250px; flex: 0 1 auto; }
-                    .verifikasi-col-status { width: 160px; flex: 0 0 160px; }
+                    .verifikasi-col-date   { flex: 1 1 160px; min-width: 155px; }
+                    .verifikasi-col-month  { width: 115px; flex: 0 0 115px; }
+                    .verifikasi-col-search { flex: 1.3 1 170px; min-width: 165px; }
+                    .verifikasi-col-divisi { flex: 1.2 1 195px; min-width: 185px; }
+                    .verifikasi-col-status { width: 155px; flex: 0 0 155px; }
                 }
             </style>
             <div class="bg-white rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300 p-5 sm:p-6 mb-6">
@@ -859,8 +859,9 @@ function applyFilterNow() {
     window.location.href = buildVerifikasiUrl(true);
 }
 
-// Saat Bulan berubah -> otomatis isi Tanggal Dari (26 bln lalu) & Sampai (25 bln dipilih) mengikuti tahun berjalan
-function syncPeriodDatesAndApply() {
+// Saat Bulan berubah -> CUKUP isi otomatis Tanggal Dari (26 bln lalu) & Sampai (25 bln dipilih)
+// TANPA me-refresh halaman; user tetap menekan tombol "Filter" untuk menerapkan.
+function syncPeriodDatesOnly() {
     const monthEl = document.getElementById('filterMonth');
     const startEl = document.getElementById('startDate');
     const endEl   = document.getElementById('endDate');
@@ -876,14 +877,12 @@ function syncPeriodDatesAndApply() {
 
     if (startEl) startEl.value = `${prevYear}-${pad(prevMonth)}-26`;
     if (endEl)   endEl.value   = `${year}-${pad(month)}-25`;
-
-    applyFilterNow();
 }
 
 const filterMonthEl = document.getElementById('filterMonth');
-if (filterMonthEl) filterMonthEl.addEventListener('change', syncPeriodDatesAndApply);
+if (filterMonthEl) filterMonthEl.addEventListener('change', syncPeriodDatesOnly);
 
-// Jika user ubah tanggal manual, kosongkan pilihan Periode Bulan agar tidak membingungkan
+// Jika user ubah tanggal manual, kosongkan pilihan Bulan agar tidak membingungkan
 ['startDate', 'endDate'].forEach(function (id) {
     const el = document.getElementById(id);
     if (el) {
@@ -892,19 +891,6 @@ if (filterMonthEl) filterMonthEl.addEventListener('change', syncPeriodDatesAndAp
             if (monthEl) monthEl.value = '';
         });
     }
-});
-
-// Pencarian: auto-submit 500ms setelah berhenti mengetik
-let filterTimer = null;
-document.getElementById('searchEmployee').addEventListener('input', function () {
-    clearTimeout(filterTimer);
-    filterTimer = setTimeout(applyFilterNow, 500);
-});
-
-// Dropdown Divisi & Status: langsung difilter saat berubah
-['filterDivisi', 'filterStatus'].forEach(function (id) {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener('change', applyFilterNow);
 });
 
 // ==========================================================

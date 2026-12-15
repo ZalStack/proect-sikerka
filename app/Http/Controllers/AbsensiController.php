@@ -1416,6 +1416,8 @@ class AbsensiController extends Controller
                     'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
                     'font' => ['size' => 10],
                 ]);
+                $sheet->getStyle("K{$row}")->getAlignment()->setWrapText(true);
+                $sheet->getRowDimension($row)->setRowHeight(-1);
 
                 // Alignment center untuk kolom tertentu
                 $sheet
