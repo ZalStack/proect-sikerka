@@ -103,13 +103,14 @@
                         flex-wrap: nowrap;
                         align-items: flex-end;
                         gap: 0.5rem;
+                        width: 100%;
                     }
-                    .verifikasi-col-date   { flex: 1.25 1 170px; min-width: 155px; max-width: 230px; }
-                    .verifikasi-col-month  { width: 108px; flex: 0 0 108px; }
-                    .verifikasi-col-year   { width: 82px; flex: 0 0 82px; }
-                    .verifikasi-col-search { flex: 0.85 1 115px; min-width: 110px; max-width: 145px; }
-                    .verifikasi-col-divisi { flex: 1 1 150px; min-width: 145px; max-width: 200px; }
-                    .verifikasi-col-status { width: 150px; flex: 0 0 150px; }
+                    .verifikasi-col-date   { flex: 1.1 1 180px; min-width: 160px; max-width: 230px; }
+                    .verifikasi-col-month  { flex: 1 1 125px; min-width: 115px; }
+                    .verifikasi-col-year   { flex: 0.7 1 95px; min-width: 90px; }
+                    .verifikasi-col-search { flex: 1.2 1 145px; min-width: 130px; }
+                    .verifikasi-col-divisi { flex: 1.4 1 185px; min-width: 170px; }
+                    .verifikasi-col-status { flex: 1.15 1 165px; min-width: 155px; }
                 }
             </style>
             <div class="bg-white rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300 p-5 sm:p-6 mb-6">
