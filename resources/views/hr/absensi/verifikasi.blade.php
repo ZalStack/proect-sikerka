@@ -102,13 +102,14 @@
                         display: flex;
                         flex-wrap: nowrap;
                         align-items: flex-end;
-                        gap: 0.625rem;
+                        gap: 0.5rem;
                     }
-                    .verifikasi-col-date   { flex: 1 1 160px; min-width: 155px; }
-                    .verifikasi-col-month  { width: 115px; flex: 0 0 115px; }
-                    .verifikasi-col-search { flex: 1.3 1 170px; min-width: 165px; }
-                    .verifikasi-col-divisi { flex: 1.2 1 195px; min-width: 185px; }
-                    .verifikasi-col-status { width: 155px; flex: 0 0 155px; }
+                    .verifikasi-col-date   { flex: 1.25 1 170px; min-width: 155px; max-width: 230px; }
+                    .verifikasi-col-month  { width: 108px; flex: 0 0 108px; }
+                    .verifikasi-col-year   { width: 82px; flex: 0 0 82px; }
+                    .verifikasi-col-search { flex: 0.85 1 115px; min-width: 110px; max-width: 145px; }
+                    .verifikasi-col-divisi { flex: 1 1 150px; min-width: 145px; max-width: 200px; }
+                    .verifikasi-col-status { width: 150px; flex: 0 0 150px; }
                 }
             </style>
             <div class="bg-white rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300 p-5 sm:p-6 mb-6">
@@ -128,7 +129,7 @@
                         <div class="verifikasi-col-month">
                             <label for="filterMonth" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Bulan</label>
                             <select id="filterMonth" name="month"
-                                    class="w-full px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
+                                    class="w-full px-2 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
                                 <option value="">-- Pilih --</option>
                                 @php
                                     $bulanList = [
@@ -140,6 +141,19 @@
                                 @foreach ($bulanList as $num => $label)
                                     <option value="{{ $num }}" @selected((int) ($filters['month'] ?? 0) === $num)>{{ $label }}</option>
                                 @endforeach
+                            </select>
+                        </div>
+                        <div class="verifikasi-col-year">
+                            <label for="filterYear" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Tahun</label>
+                            @php
+                                $currentYear = (int) \Carbon\Carbon::now('Asia/Jakarta')->year;
+                                $activeYear = (int) ($filters['year'] ?? $currentYear);
+                            @endphp
+                            <select id="filterYear" name="year"
+                                    class="w-full px-2 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
+                                @for ($y = $currentYear + 1; $y >= $currentYear - 4; $y--)
+                                    <option value="{{ $y }}" @selected($activeYear === $y)>{{ $y }}</option>
+                                @endfor
                             </select>
                         </div>
                         <div class="verifikasi-col-search">
@@ -825,20 +839,25 @@ function buildVerifikasiUrl(resetPage) {
     const startEl = document.getElementById('startDate');
     const endEl   = document.getElementById('endDate');
     const monthEl = document.getElementById('filterMonth');
+    const yearEl  = document.getElementById('filterYear');
     const qEl     = document.getElementById('searchEmployee');
     const divEl   = document.getElementById('filterDivisi');
     const stsEl   = document.getElementById('filterStatus');
 
-    params.set('start_date', startEl ? startEl.value : '');
-    params.set('end_date', endEl ? endEl.value : '');
+    const startVal = startEl ? startEl.value : '';
+    const endVal   = endEl ? endEl.value : '';
+    if (startVal) params.set('start_date', startVal); else params.delete('start_date');
+    if (endVal) params.set('end_date', endVal); else params.delete('end_date');
     params.delete('tanggal'); // parameter lama sudah tidak dipakai
-    params.delete('year');    // tahun otomatis mengikuti tahun berjalan
 
     const m = monthEl ? monthEl.value : '';
+    const y = yearEl ? yearEl.value : '';
     if (m) {
         params.set('month', m);
+        if (y) params.set('year', y);
     } else {
         params.delete('month');
+        params.delete('year');
     }
 
     const q = qEl ? qEl.value.trim() : '';
@@ -859,17 +878,24 @@ function applyFilterNow() {
     window.location.href = buildVerifikasiUrl(true);
 }
 
-// Saat Bulan berubah -> CUKUP isi otomatis Tanggal Dari (26 bln lalu) & Sampai (25 bln dipilih)
+// Saat Bulan atau Tahun berubah -> CUKUP isi otomatis Tanggal Dari (26 bln lalu) & Sampai (25 bln dipilih)
 // TANPA me-refresh halaman; user tetap menekan tombol "Filter" untuk menerapkan.
 function syncPeriodDatesOnly() {
     const monthEl = document.getElementById('filterMonth');
+    const yearEl  = document.getElementById('filterYear');
     const startEl = document.getElementById('startDate');
     const endEl   = document.getElementById('endDate');
 
     const month = parseInt(monthEl ? monthEl.value : '', 10);
-    const year  = {{ (int) \Carbon\Carbon::now('Asia/Jakarta')->year }};
+    const year  = parseInt(yearEl ? yearEl.value : '', 10);
 
-    if (!month) return;
+    if (!month) {
+        if (startEl) startEl.value = '';
+        if (endEl)   endEl.value   = '';
+        return;
+    }
+
+    if (!year) return;
 
     const prevMonth = month === 1 ? 12 : month - 1;
     const prevYear  = month === 1 ? year - 1 : year;
@@ -879,8 +905,10 @@ function syncPeriodDatesOnly() {
     if (endEl)   endEl.value   = `${year}-${pad(month)}-25`;
 }
 
-const filterMonthEl = document.getElementById('filterMonth');
-if (filterMonthEl) filterMonthEl.addEventListener('change', syncPeriodDatesOnly);
+['filterMonth', 'filterYear'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', syncPeriodDatesOnly);
+});
 
 // Jika user ubah tanggal manual, kosongkan pilihan Bulan agar tidak membingungkan
 ['startDate', 'endDate'].forEach(function (id) {

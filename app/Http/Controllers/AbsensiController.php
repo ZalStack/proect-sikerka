@@ -2396,6 +2396,10 @@ class AbsensiController extends Controller
 
         $selectedMonth = $request->filled('month') ? (int) $request->input('month') : null;
         $selectedYear  = $request->filled('year') ? (int) $request->input('year') : $today->year;
+        $hasExplicitDateFilter = ($startDate !== null)
+            || ($endDate !== null)
+            || ($selectedMonth !== null && $selectedMonth >= 1 && $selectedMonth <= 12)
+            || $request->filled('tanggal');
 
         if ((!$startDate || !$endDate) && $selectedMonth && $selectedMonth >= 1 && $selectedMonth <= 12) {
             [$periodStart, $periodEnd] = $this->resolveCutOffPeriodRange($selectedMonth, $selectedYear);
@@ -2537,8 +2541,8 @@ class AbsensiController extends Controller
         ]);
 
         $filters = [
-            'start_date' => $startDate->format('Y-m-d'),
-            'end_date' => $endDate->format('Y-m-d'),
+            'start_date' => $hasExplicitDateFilter ? $startDate->format('Y-m-d') : '',
+            'end_date' => $hasExplicitDateFilter ? $endDate->format('Y-m-d') : '',
             'month' => $selectedMonth,
             'year' => $selectedYear,
             'q' => $q,
