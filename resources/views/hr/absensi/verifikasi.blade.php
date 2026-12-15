@@ -86,21 +86,46 @@
             </div>
 
             {{-- Filter & Rentang Tanggal --}}
+            <style>
+                .verifikasi-filter-row {
+                    display: grid;
+                    grid-template-columns: 1fr;
+                    gap: 0.625rem;
+                }
+                @media (min-width: 640px) {
+                    .verifikasi-filter-row {
+                        grid-template-columns: repeat(2, minmax(0, 1fr));
+                    }
+                }
+                @media (min-width: 1024px) {
+                    .verifikasi-filter-row {
+                        display: flex;
+                        flex-wrap: nowrap;
+                        align-items: flex-end;
+                        gap: 0.625rem;
+                    }
+                    .verifikasi-col-date   { width: 145px; flex: 0 0 145px; }
+                    .verifikasi-col-month  { width: 120px; flex: 0 0 120px; }
+                    .verifikasi-col-search { flex: 1 1 130px; min-width: 130px; }
+                    .verifikasi-col-divisi { width: 125px; flex: 0 0 125px; }
+                    .verifikasi-col-status { width: 155px; flex: 0 0 155px; }
+                }
+            </style>
             <div class="bg-white rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300 p-5 sm:p-6 mb-6">
                 <form action="{{ route('hr.absensi.verifikasi') }}" method="GET" id="filterForm"
                       class="flex flex-col gap-3">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-nowrap lg:items-end gap-2.5">
-                        <div class="w-full lg:w-[148px] lg:shrink-0">
+                    <div class="verifikasi-filter-row">
+                        <div class="verifikasi-col-date">
                             <label for="startDate" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5 truncate">Tanggal Dari</label>
                             <input type="date" id="startDate" name="start_date" value="{{ $filters['start_date'] }}"
                                    class="w-full px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
                         </div>
-                        <div class="w-full lg:w-[148px] lg:shrink-0">
+                        <div class="verifikasi-col-date">
                             <label for="endDate" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5 truncate">Tanggal Sampai</label>
                             <input type="date" id="endDate" name="end_date" value="{{ $filters['end_date'] }}"
                                    class="w-full px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
                         </div>
-                        <div class="w-full lg:w-[125px] lg:shrink-0">
+                        <div class="verifikasi-col-month">
                             <label for="filterMonth" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Bulan</label>
                             <select id="filterMonth" name="month"
                                     class="w-full px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
@@ -117,14 +142,14 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="w-full lg:flex-1 lg:min-w-[140px]">
+                        <div class="verifikasi-col-search">
                             <label for="searchEmployee" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Cari Karyawan</label>
                             <input type="text" id="searchEmployee" name="q" value="{{ $filters['q'] }}"
                                    placeholder="Nama / Kode / Jabatan..." autocomplete="off"
                                    @if($filters['q'] !== '') autofocus @endif
                                    class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
                         </div>
-                        <div class="w-full lg:w-[125px] lg:shrink-0">
+                        <div class="verifikasi-col-divisi">
                             <label for="filterDivisi" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Divisi</label>
                             <select id="filterDivisi" name="divisi"
                                     class="w-full px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
@@ -134,7 +159,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="w-full lg:w-[155px] lg:shrink-0">
+                        <div class="verifikasi-col-status">
                             <label for="filterStatus" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Status</label>
                             <select id="filterStatus" name="status"
                                     class="w-full px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
