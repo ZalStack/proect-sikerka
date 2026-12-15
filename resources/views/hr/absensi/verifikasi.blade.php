@@ -89,83 +89,79 @@
             <div class="bg-white rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300 p-5 sm:p-6 mb-6">
                 <form action="{{ route('hr.absensi.verifikasi') }}" method="GET" id="filterForm"
                       class="flex flex-col gap-3">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-                        <div class="grid grid-cols-2 gap-2">
-                            <div>
-                                <label for="filterMonth" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Periode Bulan</label>
-                                <select id="filterMonth" name="month"
-                                        class="w-full px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
-                                    <option value="">-- Pilih --</option>
-                                    @php
-                                        $bulanList = [
-                                            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
-                                            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
-                                            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
-                                        ];
-                                    @endphp
-                                    @foreach ($bulanList as $num => $label)
-                                        <option value="{{ $num }}" @selected((int) ($filters['month'] ?? 0) === $num)>{{ $label }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
-                                <label for="filterYear" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Tahun</label>
-                                @php
-                                    $currentYear = (int) \Carbon\Carbon::now('Asia/Jakarta')->year;
-                                    $activeYear = (int) ($filters['year'] ?? $currentYear);
-                                @endphp
-                                <select id="filterYear" name="year"
-                                        class="w-full px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
-                                    @for ($y = $currentYear + 1; $y >= $currentYear - 4; $y--)
-                                        <option value="{{ $y }}" @selected($activeYear === $y)>{{ $y }}</option>
-                                    @endfor
-                                </select>
-                            </div>
-                        </div>
-                        <div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-3">
+                        <div class="w-full lg:w-[165px]">
                             <label for="startDate" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Tanggal Absensi Dari</label>
                             <input type="date" id="startDate" name="start_date" value="{{ $filters['start_date'] }}"
                                    class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
                         </div>
-                        <div>
+                        <div class="w-full lg:w-[165px]">
                             <label for="endDate" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Tanggal Absensi Sampai</label>
                             <input type="date" id="endDate" name="end_date" value="{{ $filters['end_date'] }}"
                                    class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
                         </div>
-                        <div>
+                        <div class="w-full lg:w-[130px]">
+                            <label for="filterMonth" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Bulan</label>
+                            <select id="filterMonth" name="month"
+                                    class="w-full px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
+                                <option value="">-- Pilih --</option>
+                                @php
+                                    $bulanList = [
+                                        1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+                                        5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+                                        9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+                                    ];
+                                @endphp
+                                @foreach ($bulanList as $num => $label)
+                                    <option value="{{ $num }}" @selected((int) ($filters['month'] ?? 0) === $num)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="w-full lg:w-[95px]">
+                            <label for="filterYear" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Tahun</label>
+                            @php
+                                $currentYear = (int) \Carbon\Carbon::now('Asia/Jakarta')->year;
+                                $activeYear = (int) ($filters['year'] ?? $currentYear);
+                            @endphp
+                            <select id="filterYear" name="year"
+                                    class="w-full px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
+                                @for ($y = $currentYear + 1; $y >= $currentYear - 4; $y--)
+                                    <option value="{{ $y }}" @selected($activeYear === $y)>{{ $y }}</option>
+                                @endfor
+                            </select>
+                        </div>
+                        <div class="w-full lg:w-[175px]">
                             <label for="searchEmployee" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Cari Karyawan</label>
                             <input type="text" id="searchEmployee" name="q" value="{{ $filters['q'] }}"
                                    placeholder="Nama / Kode / Jabatan..." autocomplete="off"
                                    @if($filters['q'] !== '') autofocus @endif
                                    class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
                         </div>
-                        <div class="grid grid-cols-2 gap-3 lg:col-span-2">
-                            <div>
-                                <label for="filterDivisi" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Divisi</label>
-                                <select id="filterDivisi" name="divisi"
-                                        class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
-                                    <option value="">Semua</option>
-                                    @foreach ($divisiList as $divisi)
-                                        <option value="{{ $divisi }}" @selected($filters['divisi'] === $divisi)>{{ $divisi }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
-                                <label for="filterStatus" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Status</label>
-                                <select id="filterStatus" name="status"
-                                        class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
-                                    <option value="">Semua</option>
-                                    @foreach (['Hadir', 'Izin', 'Sakit', 'Perjalanan Dinas', 'Cuti', 'Alpha'] as $statusOption)
-                                        <option value="{{ $statusOption }}" @selected($filters['status'] === $statusOption)>{{ $statusOption }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
+                        <div class="w-full lg:w-[135px]">
+                            <label for="filterDivisi" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Divisi</label>
+                            <select id="filterDivisi" name="divisi"
+                                    class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
+                                <option value="">Semua</option>
+                                @foreach ($divisiList as $divisi)
+                                    <option value="{{ $divisi }}" @selected($filters['divisi'] === $divisi)>{{ $divisi }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="w-full lg:w-[160px]">
+                            <label for="filterStatus" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Status</label>
+                            <select id="filterStatus" name="status"
+                                    class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
+                                <option value="">Semua</option>
+                                @foreach (['Hadir', 'Izin', 'Sakit', 'Perjalanan Dinas', 'Cuti', 'Alpha'] as $statusOption)
+                                    <option value="{{ $statusOption }}" @selected($filters['status'] === $statusOption)>{{ $statusOption }}</option>
+                                @endforeach
+                            </select>
                         </div>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button type="submit" class="px-5 py-2.5 bg-[#00a2e9] text-white rounded-xl hover:bg-[#0088c4] transition-all duration-200 text-sm font-medium shadow-sm">Filter</button>
                         <a href="{{ route('hr.absensi.verifikasi') }}" class="px-5 py-2.5 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition-all duration-200 text-sm font-medium">Reset</a>
-                        <span class="px-3 py-2.5 text-xs text-gray-400 self-center">Maksimal rentang 31 hari • Pilih Periode Bulan &amp; Tahun untuk rentang otomatis tgl 26 – 25</span>
+                        <span class="px-3 py-2.5 text-xs text-gray-400 self-center">Maksimal rentang 31 hari • Pilih Bulan &amp; Tahun untuk rentang otomatis tgl 26 – 25</span>
                     </div>
                 </form>
             </div>
