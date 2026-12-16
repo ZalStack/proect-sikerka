@@ -1267,9 +1267,16 @@ class SuperAdminController extends Controller
         $currentYear = (int) Carbon::now()->year;
         $selectedYear = (int) $request->input('tahun', $currentYear);
 
-        // Jika belum ada data sama sekali di database untuk tahun 2026, lakukan inisialisasi default
-        if (HariLibur::where('tahun', $selectedYear)->count() === 0 && $selectedYear === 2026) {
-            (new HariLiburService())->syncFromApi(2026);
+        // Jika belum ada data di database untuk tahun berjalan / terpilih (2026, 2027, 2028, dst.),
+        // lakukan sinkronisasi otomatis dari API (dibatasi 1x/hari via cache agar tetap cepat bila API offline)
+        if (
+            $selectedYear >= 2026
+            && $selectedYear <= $currentYear
+            && HariLibur::where('tahun', $selectedYear)->count() === 0
+            && !\Illuminate\Support\Facades\Cache::has("hari_libur_autosync_{$selectedYear}")
+        ) {
+            \Illuminate\Support\Facades\Cache::put("hari_libur_autosync_{$selectedYear}", true, now()->addDay());
+            (new HariLiburService())->syncFromApi($selectedYear);
         }
 
         $hariLiburs = HariLibur::where('tahun', $selectedYear)
