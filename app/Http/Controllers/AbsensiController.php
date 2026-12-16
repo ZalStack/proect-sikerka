@@ -1115,17 +1115,13 @@ class AbsensiController extends Controller
     /**
      * Tentukan status & keterangan default untuk tanggal yang belum memiliki
      * record absensi di database:
-     * - Tanggal masa depan (> hari ini) : '-'
-     * - Tanggal Merah (tabel hari_liburs): 'Tanggal Merah' + nama libur
-     * - Hari Minggu / Senin              : 'Libur'
+     * - Tanggal Merah (tabel hari_liburs): 'Tanggal Merah' + nama libur (baik lewat maupun masa depan)
+     * - Hari Minggu / Senin              : 'Libur' (baik lewat maupun masa depan)
+     * - Hari kerja masa depan (> hari ini): '-'
      * - Hari kerja biasa (<= hari ini)   : 'Alpha'
      */
     private function resolveEmptyDayStatus(Carbon $date, Carbon $today): array
     {
-        if ($date->copy()->startOfDay()->gt($today->copy()->startOfDay())) {
-            return ['status' => '-', 'keterangan' => '-'];
-        }
-
         $dateStr = $date->format('Y-m-d');
         $datesMap = \App\Models\HariLibur::getDatesMap((int) $date->format('Y'));
         if (isset($datesMap[$dateStr])) {
@@ -1134,6 +1130,10 @@ class AbsensiController extends Controller
 
         if (in_array($date->dayOfWeekIso, [1, 7], true)) {
             return ['status' => 'Libur', 'keterangan' => '-'];
+        }
+
+        if ($date->copy()->startOfDay()->gt($today->copy()->startOfDay())) {
+            return ['status' => '-', 'keterangan' => '-'];
         }
 
         return ['status' => 'Alpha', 'keterangan' => '-'];
@@ -1485,6 +1485,16 @@ class AbsensiController extends Controller
                     if ($absen->keterangan_libur && empty($sheet->getCell("K{$row}")->getValue())) {
                         $sheet->setCellValue("K{$row}", $absen->keterangan_libur);
                     }
+                }
+
+                // Jika kolom keterangan kosong / '-', tampilkan '-' rata tengah dan tebal
+                $finalKet = trim((string) ($sheet->getCell("K{$row}")->getValue() ?? ''));
+                if ($finalKet === '' || $finalKet === '-') {
+                    $sheet->setCellValue("K{$row}", '-');
+                    $sheet->getStyle("K{$row}")->applyFromArray([
+                        'font' => ['bold' => true, 'size' => 10, 'color' => ['rgb' => '64748B']],
+                        'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
+                    ]);
                 }
 
                 // Warna badge status
