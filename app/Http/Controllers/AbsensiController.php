@@ -1238,7 +1238,7 @@ class AbsensiController extends Controller
         // ==========================================================
         $columns = ['No', 'Tanggal', 'Hari', 'Check In', 'Check Out', 'Status', 'Terlambat (menit)', 'Total Jam Kerja (menit)', 'Lembur (menit)', 'Pulang Lebih Awal (menit)', 'Keterangan'];
         $lastCol = 'K';
-        $colWidths = ['A' => 5, 'B' => 13, 'C' => 12, 'D' => 12, 'E' => 12, 'F' => 17, 'G' => 16, 'H' => 18, 'I' => 16, 'J' => 20, 'K' => 48];
+        $colWidths = ['A' => 6, 'B' => 14, 'C' => 13, 'D' => 12, 'E' => 12, 'F' => 22, 'G' => 18, 'H' => 22, 'I' => 17, 'J' => 24, 'K' => 48];
 
         foreach ($colWidths as $col => $width) {
             $sheet->getColumnDimension($col)->setWidth($width);
