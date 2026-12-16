@@ -1046,9 +1046,10 @@ class AbsensiController extends Controller
 
         $statusFilter = $request->input('status');
         $hasStatusFilter = $request->filled('status') && $statusFilter !== 'semua';
+        $today = Carbon::today($this->officeTimezone);
 
         // Rekonstruksi matriks lengkap (semua karyawan x semua tanggal).
-        // Tanggal yang kosong (tidak ada record di DB) otomatis dianggap Alpha di export.
+        // Tanggal kosong mengikuti aturan: > hari ini => '-', hari libur => 'Libur'/'Tanggal Merah', hari kerja => 'Alpha'.
         $absensis = collect();
         foreach ($karyawans as $karyawan) {
             foreach ($dates as $dateObj) {
@@ -1056,14 +1057,15 @@ class AbsensiController extends Controller
                 $record = $absensiMap[$karyawan->id . '|' . $tglStr] ?? null;
 
                 if (!$record) {
+                    $emptyInfo = $this->resolveEmptyDayStatus($dateObj, $today);
                     $record = new Absensi([
                         'karyawan_id' => $karyawan->id,
                         'tanggal' => $tglStr,
                         'check_in' => null,
                         'check_out' => null,
-                        'status' => 'Alpha',
+                        'status' => $emptyInfo['status'],
                         'total_jam_kerja' => 0,
-                        'keterangan' => '-',
+                        'keterangan' => $emptyInfo['keterangan'],
                     ]);
                     $record->setRelation('karyawan', $karyawan);
                 } elseif (!$record->relationLoaded('karyawan') || !$record->karyawan) {
@@ -1108,6 +1110,33 @@ class AbsensiController extends Controller
         $sortBy = $request->input('sort_by', 'tanggal_desc');
 
         return $this->generateExcel($absensis, $perjalananDinasList, $cutiList, $sortBy, $rangeStart, $rangeEnd);
+    }
+
+    /**
+     * Tentukan status & keterangan default untuk tanggal yang belum memiliki
+     * record absensi di database:
+     * - Tanggal masa depan (> hari ini) : '-'
+     * - Tanggal Merah (tabel hari_liburs): 'Tanggal Merah' + nama libur
+     * - Hari Minggu / Senin              : 'Libur'
+     * - Hari kerja biasa (<= hari ini)   : 'Alpha'
+     */
+    private function resolveEmptyDayStatus(Carbon $date, Carbon $today): array
+    {
+        if ($date->copy()->startOfDay()->gt($today->copy()->startOfDay())) {
+            return ['status' => '-', 'keterangan' => '-'];
+        }
+
+        $dateStr = $date->format('Y-m-d');
+        $datesMap = \App\Models\HariLibur::getDatesMap((int) $date->format('Y'));
+        if (isset($datesMap[$dateStr])) {
+            return ['status' => 'Tanggal Merah', 'keterangan' => $datesMap[$dateStr]];
+        }
+
+        if (in_array($date->dayOfWeekIso, [1, 7], true)) {
+            return ['status' => 'Libur', 'keterangan' => '-'];
+        }
+
+        return ['status' => 'Alpha', 'keterangan' => '-'];
     }
 
     /**
@@ -1188,6 +1217,9 @@ class AbsensiController extends Controller
             'Alpha' => 'F8CBAD',
             'Perjalanan Dinas' => 'D9D2E9',
             'Cuti' => 'BDD7EE',
+            'Libur' => 'FFF2CC',
+            'Tanggal Merah' => 'FCE4D6',
+            '-' => 'F1F5F9',
         ];
         $statusFont = [
             'Hadir' => '1E7B34',
@@ -1196,6 +1228,9 @@ class AbsensiController extends Controller
             'Alpha' => 'C00000',
             'Perjalanan Dinas' => '5B2C87',
             'Cuti' => '1F4E78',
+            'Libur' => '7F6000',
+            'Tanggal Merah' => 'C00000',
+            '-' => '64748B',
         ];
 
         // ==========================================================
@@ -2481,7 +2516,12 @@ class AbsensiController extends Controller
 
             foreach ($karyawans as $karyawan) {
                 $absensi = $absensiMap[$karyawan->id . '|' . $tanggalStr] ?? null;
-                $status = $absensi ? ($absensi->status ?? 'Alpha') : 'Alpha';
+                if ($absensi) {
+                    $status = $absensi->status ?? 'Alpha';
+                } else {
+                    $emptyInfo = $this->resolveEmptyDayStatus($tanggalDate, $today);
+                    $status = $emptyInfo['status'];
+                }
 
                 if ($statusFilter !== '' && $status !== $statusFilter) {
                     continue;
@@ -2516,7 +2556,7 @@ class AbsensiController extends Controller
             'total' => $allRows->count(),
             'sudah_checkin' => $allRows->where('check_in', '!=', null)->count(),
             'sudah_checkout' => $allRows->where('check_out', '!=', null)->count(),
-            'belum_absen' => $allRows->where('check_in', null)->count(),
+            'belum_absen' => $allRows->where('status', 'Alpha')->count(),
             'jumlah_hari' => count($dates),
             'jumlah_karyawan' => $karyawans->count(),
         ];

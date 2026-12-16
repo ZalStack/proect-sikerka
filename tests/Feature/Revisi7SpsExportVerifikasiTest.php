@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Absensi;
+use App\Models\HariLibur;
 use App\Models\Karyawan;
 use App\Models\SunnahDaily;
 use Carbon\Carbon;
@@ -149,5 +150,58 @@ class Revisi7SpsExportVerifikasiTest extends TestCase
                 && (int) $filters['month'] === 12
                 && (int) $filters['year'] === 2026;
         });
+    }
+
+    public function test_empty_days_resolve_to_libur_tanggal_merah_alpha_and_future_dash(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 12, 16, 10, 0, 0, 'Asia/Jakarta'));
+
+        try {
+            $hr = $this->createKaryawan(['posisi' => 'hr', 'nama_lengkap' => 'HR Manager']);
+            $karyawan = $this->createKaryawan(['nama_lengkap' => 'Siti Uji Status']);
+
+            // 2026-12-09 (Rabu) didaftarkan sebagai Tanggal Merah
+            HariLibur::create([
+                'tanggal' => '2026-12-09',
+                'keterangan' => 'Libur Uji Nasional',
+                'jenis' => 'nasional',
+                'tahun' => 2026,
+            ]);
+
+            // 2026-12-13 (Minggu) karyawan tetap hadir -> harus tetap Hadir (bukan Libur)
+            Absensi::create([
+                'karyawan_id' => $karyawan->id,
+                'tanggal' => '2026-12-13',
+                'check_in' => '08:00:00',
+                'check_out' => '15:00:00',
+                'status' => 'Hadir',
+                'total_jam_kerja' => 7,
+            ]);
+
+            $this->actingAs($hr);
+
+            $response = $this->get(route('hr.absensi.verifikasi', [
+                'start_date' => '2026-12-09',
+                'end_date' => '2026-12-18',
+                'q' => 'Siti Uji Status',
+            ]));
+
+            $response->assertStatus(200);
+            $paginator = $response->viewData('paginator');
+            $byDate = collect($paginator->items())->keyBy('tanggal');
+
+            // 09 Des (Tanggal Merah) kosong -> 'Tanggal Merah'
+            $this->assertEquals('Tanggal Merah', $byDate['2026-12-09']['status']);
+            // 13 Des (Minggu) ada absensi -> 'Hadir'
+            $this->assertEquals('Hadir', $byDate['2026-12-13']['status']);
+            // 14 Des (Senin) kosong -> 'Libur'
+            $this->assertEquals('Libur', $byDate['2026-12-14']['status']);
+            // 15 Des (Selasa) kosong -> 'Alpha'
+            $this->assertEquals('Alpha', $byDate['2026-12-15']['status']);
+            // 18 Des (> today 16 Des) kosong -> '-'
+            $this->assertEquals('-', $byDate['2026-12-18']['status']);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 }

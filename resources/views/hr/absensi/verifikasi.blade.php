@@ -182,7 +182,7 @@
                             <select id="filterStatus" name="status"
                                     class="w-full px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
                                 <option value="">Semua</option>
-                                @foreach (['Hadir', 'Izin', 'Sakit', 'Perjalanan Dinas', 'Cuti', 'Alpha'] as $statusOption)
+                                @foreach (['Hadir', 'Izin', 'Sakit', 'Perjalanan Dinas', 'Cuti', 'Alpha', 'Libur', 'Tanggal Merah'] as $statusOption)
                                     <option value="{{ $statusOption }}" @selected($filters['status'] === $statusOption)>{{ $statusOption }}</option>
                                 @endforeach
                             </select>
@@ -244,13 +244,16 @@
                                     <td class="px-4 py-3.5">
                                         @php
                                             $statusClass = match ($emp['status']) {
-                                                'Hadir'           => 'bg-[#2E7D3E] text-white',
-                                                'Izin'            => 'bg-[#FCC626] text-[#1B1B1B]',
-                                                'Sakit'           => 'bg-[#00a2e9] text-white',
-                                                'Alpha'           => 'bg-[#ec1d1d] text-white',
+                                                'Hadir'            => 'bg-[#2E7D3E] text-white',
+                                                'Izin'             => 'bg-[#FCC626] text-[#1B1B1B]',
+                                                'Sakit'            => 'bg-[#00a2e9] text-white',
+                                                'Alpha'            => 'bg-[#ec1d1d] text-white',
                                                 'Perjalanan Dinas' => 'bg-purple-600 text-white',
-                                                'Cuti'            => 'bg-[#27438D] text-white',
-                                                default           => 'bg-gray-200 text-gray-800',
+                                                'Cuti'             => 'bg-[#27438D] text-white',
+                                                'Libur'            => 'bg-amber-100 text-amber-800',
+                                                'Tanggal Merah'    => 'bg-rose-100 text-rose-700',
+                                                '-'                => 'bg-gray-100 text-gray-500',
+                                                default            => 'bg-gray-200 text-gray-800',
                                             };
                                         @endphp
                                         <span class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusClass }}">{{ $emp['status'] }}</span>
