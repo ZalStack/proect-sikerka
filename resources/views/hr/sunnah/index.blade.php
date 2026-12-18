@@ -207,7 +207,10 @@
                         <button type="button" onclick="openCommentModal('rejected')"
                                 class="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 bg-[#ec1d1d] text-white px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium hover:opacity-90 active:scale-95 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm whitespace-nowrap"
                                 id="btn-bulk-reject" disabled>
-                            ❌ Tolak
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-white shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                            </svg>
+                            <span>Tolak</span>
                         </button>
                         <button type="button" onclick="openCommentModal('pending')"
                                 class="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 bg-[#FCC626] text-[#1B1B1B] px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium hover:opacity-90 active:scale-95 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm whitespace-nowrap"
