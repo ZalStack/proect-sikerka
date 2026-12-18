@@ -202,7 +202,7 @@
                             </span>
                         </div>
                         <span class="text-[11px] sm:text-xs text-[#27438D] whitespace-nowrap">
-                            (data 1 bulan terakhir)
+                            Data 1 Bulan Terakhir
                         </span>
                     </div>
                     <div class="flex items-center gap-2 w-full lg:w-auto shrink-0">
