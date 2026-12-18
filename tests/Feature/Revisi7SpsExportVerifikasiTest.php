@@ -204,4 +204,45 @@ class Revisi7SpsExportVerifikasiTest extends TestCase
             Carbon::setTestNow();
         }
     }
+
+    public function test_hr_sunnah_select_all_across_pages_and_bulk_approve_ids_json(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 12, 18, 10, 0, 0, 'Asia/Jakarta'));
+
+        try {
+            $hr = $this->createKaryawan(['posisi' => 'hr', 'nama_lengkap' => 'HR Manager']);
+            $karyawan = $this->createKaryawan(['nama_lengkap' => 'Karyawan Banyak Data']);
+
+            // Buat 15 data pending di bulan Desember 2026 (melebihi 1 halaman paginate(10))
+            $createdIds = [];
+            for ($day = 1; $day <= 15; $day++) {
+                $row = SunnahDaily::create([
+                    'karyawan_id' => $karyawan->id,
+                    'tanggal' => sprintf('2026-12-%02d', $day),
+                    'total_poin' => 20,
+                    'status_approval' => 'pending',
+                ]);
+                $createdIds[] = (string) $row->id;
+            }
+
+            $this->actingAs($hr);
+
+            $indexResponse = $this->get(route('hr.sunnah.index'));
+            $indexResponse->assertStatus(200);
+            $indexResponse->assertViewHas('allSelectableIds', function ($ids) use ($createdIds) {
+                return count($ids) === 15 && empty(array_diff($createdIds, $ids));
+            });
+
+            $bulkResponse = $this->post(route('hr.sunnah.bulk-approve'), [
+                'ids_json' => json_encode($createdIds),
+                'target_status' => 'approved',
+                'catatan_hr' => 'Approve semua halaman Desember',
+            ]);
+
+            $bulkResponse->assertRedirect(route('hr.sunnah.index'));
+            $this->assertEquals(15, SunnahDaily::where('status_approval', 'approved')->count());
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
 }

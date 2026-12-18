@@ -169,7 +169,8 @@
             </div>
 
             {{-- ============ FORM BULK APPROVE ============ --}}
-            <form id="bulk-approve-form" action="{{ route('hr.sunnah.bulk-approve') }}" method="POST">
+            <form id="bulk-approve-form" action="{{ route('hr.sunnah.bulk-approve') }}" method="POST"
+                  data-all-selectable-ids='@json($allSelectableIds ?? [])'>
                 @csrf
                 <input type="hidden" name="target_status" id="bulk-target-status" value="">
                 <input type="hidden" name="catatan_hr" id="bulk-catatan-hr" value="">
@@ -186,7 +187,7 @@
                     <div class="flex items-center gap-2 text-xs sm:text-sm text-[#1B1B1B]">
                         <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
                             <input type="checkbox" id="select-all-global" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded border-gray-300 text-[#27438D] focus:ring-[#00a2e9]">
-                            <span class="hidden sm:inline">Pilih semua</span>
+                            <span class="hidden sm:inline">Pilih semua ({{ count($allSelectableIds ?? []) }})</span>
                         </label>
                         <span class="text-gray-300">|</span>
                         <span>
@@ -407,6 +408,8 @@
 // supaya tidak menunjuk ke node lama yang sudah lepas dari DOM.
 let bulkForm, bulkTargetStatus, bulkCatatanHr, bulkIdsContainer, bulkSelectedCount;
 let btnBulkApprove, btnBulkReject, btnBulkPending, selectAllGlobal;
+let allSelectableIds = [];
+const selectedIds = new Set();
 
 function bindBulkRefs() {
     bulkForm = document.getElementById('bulk-approve-form');
@@ -418,6 +421,14 @@ function bindBulkRefs() {
     btnBulkReject = document.getElementById('btn-bulk-reject');
     btnBulkPending = document.getElementById('btn-bulk-pending');
     selectAllGlobal = document.getElementById('select-all-global');
+
+    try {
+        const rawIds = bulkForm?.dataset.allSelectableIds || '[]';
+        const parsedIds = JSON.parse(rawIds);
+        allSelectableIds = Array.isArray(parsedIds) ? parsedIds.map(String) : [];
+    } catch (e) {
+        allSelectableIds = [];
+    }
 }
 bindBulkRefs();
 
@@ -456,15 +467,17 @@ function setRowChecked(value, checked) {
 }
 
 function getUniqueCheckedIds() {
-    const ids = new Set();
-    document.querySelectorAll('.row-check:checked').forEach(cb => ids.add(cb.value));
-    return Array.from(ids);
+    return Array.from(selectedIds);
 }
 
 function getUniqueSelectableIds() {
-    const ids = new Set();
-    document.querySelectorAll('.row-check:not(:disabled)').forEach(cb => ids.add(cb.value));
-    return Array.from(ids);
+    return allSelectableIds;
+}
+
+function syncPageCheckboxes() {
+    document.querySelectorAll('.row-check:not(:disabled)').forEach(cb => {
+        cb.checked = selectedIds.has(String(cb.value));
+    });
 }
 
 function refreshBulkToolbar() {
@@ -490,21 +503,39 @@ function refreshBulkToolbar() {
 
 document.addEventListener('change', function (event) {
     if (event.target.classList.contains('row-check')) {
+        const id = String(event.target.value);
+        if (event.target.checked) {
+            selectedIds.add(id);
+        } else {
+            selectedIds.delete(id);
+        }
         // Samakan checkbox kembarannya (desktop <-> mobile) untuk id yang sama.
-        setRowChecked(event.target.value, event.target.checked);
+        setRowChecked(id, event.target.checked);
         refreshBulkToolbar();
     }
 
     if (event.target.classList.contains('divisi-check-all')) {
         const divisiSlug = event.target.dataset.divisi;
         const ids = new Set();
-        document.querySelectorAll(`.row-check.divisi-${divisiSlug}`).forEach(cb => ids.add(cb.value));
-        ids.forEach(id => setRowChecked(id, event.target.checked));
+        document.querySelectorAll(`.row-check.divisi-${divisiSlug}:not(:disabled)`).forEach(cb => ids.add(String(cb.value)));
+        ids.forEach(id => {
+            if (event.target.checked) {
+                selectedIds.add(id);
+            } else {
+                selectedIds.delete(id);
+            }
+            setRowChecked(id, event.target.checked);
+        });
         refreshBulkToolbar();
     }
 
     if (event.target === selectAllGlobal) {
-        getUniqueSelectableIds().forEach(id => setRowChecked(id, selectAllGlobal.checked));
+        if (selectAllGlobal.checked) {
+            allSelectableIds.forEach(id => selectedIds.add(String(id)));
+        } else {
+            selectedIds.clear();
+        }
+        syncPageCheckboxes();
         refreshBulkToolbar();
     }
 });
@@ -578,13 +609,11 @@ function confirmBulkSubmit() {
     }
 
     bulkIdsContainer.innerHTML = '';
-    checkedIds.forEach(id => {
-        const input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = 'ids[]';
-        input.value = id;
-        bulkIdsContainer.appendChild(input);
-    });
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = 'ids_json';
+    input.value = JSON.stringify(checkedIds);
+    bulkIdsContainer.appendChild(input);
 
     bulkTargetStatus.value = pendingStatus;
     bulkCatatanHr.value = catatan;
@@ -625,7 +654,7 @@ function setAjaxLoading(isLoading) {
     if (filterSubmitSpinner) filterSubmitSpinner.classList.toggle('hidden', !isLoading);
 }
 
-async function loadFilteredData(url, { pushState = true } = {}) {
+async function loadFilteredData(url, { pushState = true, resetSelection = false } = {}) {
     setAjaxLoading(true);
     try {
         const res = await fetch(url, {
@@ -646,8 +675,13 @@ async function loadFilteredData(url, { pushState = true } = {}) {
             document.getElementById('filter-fields').innerHTML = newFilterFields.innerHTML;
         }
 
+        if (resetSelection) {
+            selectedIds.clear();
+        }
+
         // Elemen di dalam #ajax-content baru saja diganti total -> rebind referensi JS.
         bindBulkRefs();
+        syncPageCheckboxes();
         refreshBulkToolbar();
 
         if (pushState) {
@@ -668,7 +702,7 @@ if (filterForm) {
         event.preventDefault();
         const params = new URLSearchParams(new FormData(filterForm)).toString();
         const url = filterForm.action + (params ? '?' + params : '');
-        loadFilteredData(url);
+        loadFilteredData(url, { resetSelection: true });
     });
 }
 
@@ -681,7 +715,8 @@ document.addEventListener('click', function (event) {
     if (!link) return;
 
     event.preventDefault();
-    loadFilteredData(link.getAttribute('href'));
+    const isReset = Boolean(link.closest('#filter-fields'));
+    loadFilteredData(link.getAttribute('href'), { resetSelection: isReset });
 });
 
 // Dukungan tombol back/forward browser.

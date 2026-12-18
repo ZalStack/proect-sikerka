@@ -278,6 +278,17 @@ class SunnahController extends Controller
             'total_poin' => $allSunnahData->sum('total_poin'),
         ];
 
+        // Daftar semua ID yang memenuhi syarat approval (30 hari terakhir) di seluruh halaman filter aktif
+        $batasWaktuApproval = Carbon::today()->subDays(29)->startOfDay();
+        $allSelectableIds = $allSunnahData
+            ->filter(function ($item) use ($batasWaktuApproval) {
+                return Carbon::parse($item->tanggal)->greaterThanOrEqualTo($batasWaktuApproval);
+            })
+            ->pluck('id')
+            ->map(fn ($id) => (string) $id)
+            ->values()
+            ->all();
+
         // Data yang ditampilkan di tabel dipaginasi 10 data per halaman
         $sunnahData = (clone $query)
             ->orderBy('tanggal', 'desc')
@@ -310,6 +321,7 @@ class SunnahController extends Controller
             'statistik',
             'divisiList',
             'sunnahData',
+            'allSelectableIds',
             'startDate',
             'endDate',
             'defaultStartDate',
@@ -492,6 +504,13 @@ class SunnahController extends Controller
     // HR Approve/Reject (bulk)
     public function bulkApprove(Request $request)
     {
+        if (!$request->filled('ids') && $request->filled('ids_json')) {
+            $decoded = json_decode((string) $request->input('ids_json'), true);
+            if (is_array($decoded)) {
+                $request->merge(['ids' => $decoded]);
+            }
+        }
+
         $request->validate([
             'ids' => 'required|array|min:1',
             'ids.*' => 'integer|exists:sunnah_daily,id',
