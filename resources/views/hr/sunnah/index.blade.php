@@ -189,7 +189,7 @@
 
                 {{-- Sticky Toolbar Bulk Action --}}
                 <div class="sticky top-2 z-30 bg-white/95 backdrop-blur rounded-2xl shadow-lg p-3 sm:p-4 mb-3 sm:mb-4 border border-gray-100 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
-                    <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-[#1B1B1B] min-w-0">
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-[#1B1B1B] min-w-0">
                         <label class="inline-flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap">
                             <input type="checkbox" id="select-all-global" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded border-gray-300 text-[#27438D] focus:ring-[#00a2e9]">
                             <span class="hidden sm:inline font-medium">Pilih semua ({{ count($allSelectableIds ?? []) }})</span>
@@ -199,8 +199,8 @@
                         <span class="whitespace-nowrap">
                             <span id="bulk-selected-count" class="font-bold text-[#161758]">0</span> data dipilih
                         </span>
-                        <span class="text-[10px] sm:text-xs text-[#27438D] hidden xl:inline whitespace-nowrap">
-                            (maks. 30 hari terakhir)
+                        <span class="text-[11px] sm:text-xs text-[#27438D] whitespace-nowrap">
+                            (data 1 bulan terakhir)
                         </span>
                     </div>
                     <div class="flex items-center gap-2 w-full lg:w-auto shrink-0">
