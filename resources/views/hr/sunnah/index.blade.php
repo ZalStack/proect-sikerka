@@ -183,35 +183,36 @@
                 <div id="bulk-ids-container"></div>
 
                 {{-- Sticky Toolbar Bulk Action --}}
-                <div class="sticky top-2 z-30 bg-white/95 backdrop-blur rounded-2xl shadow-lg p-3 sm:p-4 mb-3 sm:mb-4 border border-gray-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                    <div class="flex items-center gap-2 text-xs sm:text-sm text-[#1B1B1B]">
-                        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <div class="sticky top-2 z-30 bg-white/95 backdrop-blur rounded-2xl shadow-lg p-3 sm:p-4 mb-3 sm:mb-4 border border-gray-100 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-[#1B1B1B] min-w-0">
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap">
                             <input type="checkbox" id="select-all-global" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded border-gray-300 text-[#27438D] focus:ring-[#00a2e9]">
-                            <span class="hidden sm:inline">Pilih semua ({{ count($allSelectableIds ?? []) }})</span>
+                            <span class="hidden sm:inline font-medium">Pilih semua ({{ count($allSelectableIds ?? []) }})</span>
+                            <span class="sm:hidden font-medium">Semua ({{ count($allSelectableIds ?? []) }})</span>
                         </label>
                         <span class="text-gray-300">|</span>
-                        <span>
+                        <span class="whitespace-nowrap">
                             <span id="bulk-selected-count" class="font-bold text-[#161758]">0</span> data dipilih
                         </span>
-                        <span class="text-[10px] sm:text-xs text-[#27438D] ml-1 hidden md:inline">
-                            (hanya data dalam periode 1 bulan terakhir yang dapat di-approve)
+                        <span class="text-[10px] sm:text-xs text-[#27438D] hidden xl:inline whitespace-nowrap">
+                            (maks. 30 hari terakhir)
                         </span>
                     </div>
-                    <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                    <div class="flex items-center gap-2 w-full lg:w-auto shrink-0">
                         <button type="button" onclick="openCommentModal('approved')"
-                                class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-[#2E7D3E] text-white px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium hover:opacity-90 active:scale-95 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+                                class="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 bg-[#2E7D3E] text-white px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium hover:opacity-90 active:scale-95 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm whitespace-nowrap"
                                 id="btn-bulk-approve" disabled>
                             ✅ Setujui
                         </button>
                         <button type="button" onclick="openCommentModal('rejected')"
-                                class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-[#ec1d1d] text-white px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium hover:opacity-90 active:scale-95 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+                                class="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 bg-[#ec1d1d] text-white px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium hover:opacity-90 active:scale-95 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm whitespace-nowrap"
                                 id="btn-bulk-reject" disabled>
                             ❌ Tolak
                         </button>
                         <button type="button" onclick="openCommentModal('pending')"
-                                class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-[#FCC626] text-[#1B1B1B] px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium hover:opacity-90 active:scale-95 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+                                class="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 bg-[#FCC626] text-[#1B1B1B] px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium hover:opacity-90 active:scale-95 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm whitespace-nowrap"
                                 id="btn-bulk-pending" disabled>
-                            ⏳ Kembalikan
+                            ⏳ Reset
                         </button>
                     </div>
                 </div>
@@ -449,7 +450,7 @@ let pendingStatus = null;
 const statusConfig = {
     approved: { title: 'Setujui Data Terpilih', icon: '✅', headerClass: 'bg-gradient-to-r from-[#2E7D3E] to-[#1a5a2a]', btnClass: 'bg-[#2E7D3E]', required: false },
     rejected: { title: 'Tolak Data Terpilih', icon: '❌', headerClass: 'bg-gradient-to-r from-[#ec1d1d] to-[#b31414]', btnClass: 'bg-[#ec1d1d]', required: true },
-    pending:  { title: 'Kembalikan ke Menunggu', icon: '⏳', headerClass: 'bg-gradient-to-r from-[#FCC626] to-[#e0ab00]', btnClass: 'bg-[#FCC626] text-[#1B1B1B]', required: false },
+    pending:  { title: 'Reset ke Menunggu', icon: '⏳', headerClass: 'bg-gradient-to-r from-[#FCC626] to-[#e0ab00]', btnClass: 'bg-[#FCC626] text-[#1B1B1B]', required: false },
 };
 
 // PENTING: setiap baris data punya DUA checkbox dengan value (id) yang sama —
