@@ -2558,6 +2558,7 @@ class AbsensiController extends Controller
                     'durasi_teks' => $durasiTeks,
                     'status' => $status,
                     'kantor_cabang' => $absensi ? ($absensi->kantor_cabang ?? '-') : '-',
+                    'keterangan' => $absensi ? ($absensi->keterangan ?? '') : '',
                 ]);
             }
         }
@@ -2644,6 +2645,7 @@ class AbsensiController extends Controller
             'jam_masuk'    => 'nullable|string',
             'jam_keluar'   => 'nullable|string',
             'status'       => 'nullable|string|in:Hadir,Izin,Sakit,Alpha,Perjalanan Dinas,Cuti',
+            'keterangan'   => 'nullable|string|max:500',
         ]);
 
         $karyawanId   = $request->karyawan_id;
@@ -2695,7 +2697,8 @@ class AbsensiController extends Controller
             }
         }
 
-        // Catatan Verifikasi HR
+        // Catatan Verifikasi HR (jika HR mengisi keterangan kegiatan manual, simpan bersih apa adanya)
+        $manualKeterangan = trim((string) $request->input('keterangan', ''));
         $catatanAksi = [];
         if ($cleanIn) $catatanAksi[] = 'Check-in ' . substr($cleanIn, 0, 5);
         if ($cleanOut) $catatanAksi[] = 'Check-out ' . substr($cleanOut, 0, 5);
@@ -2713,7 +2716,9 @@ class AbsensiController extends Controller
                 $absensi->longitude = $lng;
                 $absensi->is_valid_location = true;
             }
-            $absensi->keterangan = $absensi->keterangan ? $absensi->keterangan . ' | ' . $catatanVerifikasi : $catatanVerifikasi;
+            $absensi->keterangan = $manualKeterangan !== ''
+                ? $manualKeterangan
+                : ($absensi->keterangan ? $absensi->keterangan . ' | ' . $catatanVerifikasi : $catatanVerifikasi);
             $absensi->save();
         } else {
             $kantorCabang = $locationCheck ? ($locationCheck['location_name'] ?? $locationCheck['nearest']) : 'Kantor Pusat';
@@ -2728,7 +2733,7 @@ class AbsensiController extends Controller
                 'longitude' => $lng,
                 'is_valid_location' => ($lat && $lng) ? true : false,
                 'status' => $statusToSet,
-                'keterangan' => $catatanVerifikasi,
+                'keterangan' => $manualKeterangan !== '' ? $manualKeterangan : $catatanVerifikasi,
             ]);
         }
 
@@ -2749,6 +2754,7 @@ class AbsensiController extends Controller
                 'durasi_teks' => $durasiTeks,
                 'status' => $absensi->status,
                 'kantor_cabang' => $absensi->kantor_cabang ?? '-',
+                'keterangan' => $absensi->keterangan ?? '',
             ],
         ]);
     }

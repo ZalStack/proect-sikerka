@@ -3,7 +3,7 @@
 @section('content')
 <div class="flex min-h">
     @include('layouts.sidebar')
-    <div class="flex-1 transition-all duration-300 md:ml-64">
+    <div class="flex-1 min-w-0 transition-all duration-300 md:ml-64">
         <div class="p-4 sm:p-6 lg:p-8">
 
             {{-- Header --}}
@@ -100,17 +100,22 @@
                 @media (min-width: 1024px) {
                     .verifikasi-filter-row {
                         display: flex;
-                        flex-wrap: nowrap;
+                        flex-wrap: wrap;
                         align-items: flex-end;
                         gap: 0.5rem;
                         width: 100%;
                     }
-                    .verifikasi-col-date   { flex: 1.1 1 180px; min-width: 160px; max-width: 230px; }
-                    .verifikasi-col-month  { flex: 1 1 125px; min-width: 115px; }
-                    .verifikasi-col-year   { flex: 0.7 1 95px; min-width: 90px; }
-                    .verifikasi-col-search { flex: 1.2 1 145px; min-width: 130px; }
-                    .verifikasi-col-divisi { flex: 1.4 1 185px; min-width: 170px; }
-                    .verifikasi-col-status { flex: 1.15 1 165px; min-width: 155px; }
+                    .verifikasi-col-date   { flex: 1.1 1 165px; min-width: 150px; max-width: 230px; }
+                    .verifikasi-col-month  { flex: 1 1 120px; min-width: 110px; }
+                    .verifikasi-col-year   { flex: 0.7 1 90px; min-width: 85px; }
+                    .verifikasi-col-search { flex: 1.2 1 140px; min-width: 125px; }
+                    .verifikasi-col-divisi { flex: 1.4 1 170px; min-width: 155px; }
+                    .verifikasi-col-status { flex: 1.15 1 150px; min-width: 140px; }
+                }
+                @media (min-width: 1280px) {
+                    .verifikasi-filter-row {
+                        flex-wrap: nowrap;
+                    }
                 }
             </style>
             <div class="bg-white rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300 p-5 sm:p-6 mb-6">
@@ -210,6 +215,7 @@
                                 <th class="px-4 py-3.5 text-left text-[10px] sm:text-xs font-semibold text-gray-500 uppercase tracking-wider hidden md:table-cell">Check-out</th>
                                 <th class="px-4 py-3.5 text-left text-[10px] sm:text-xs font-semibold text-gray-500 uppercase tracking-wider hidden lg:table-cell">Total Jam</th>
                                 <th class="px-4 py-3.5 text-left text-[10px] sm:text-xs font-semibold text-gray-500 uppercase tracking-wider hidden xl:table-cell">Lokasi</th>
+                                <th class="px-4 py-3.5 text-left text-[10px] sm:text-xs font-semibold text-gray-500 uppercase tracking-wider">Keterangan</th>
                                 <th class="px-4 py-3.5 text-center text-[10px] sm:text-xs font-semibold text-gray-500 uppercase tracking-wider">Aksi</th>
                             </tr>
                         </thead>
@@ -226,7 +232,8 @@
                                     data-checkout="{{ $emp['check_out'] ?? '' }}"
                                     data-status="{{ $emp['status'] }}"
                                     data-totaljam="{{ $emp['total_jam_kerja'] ?? 0 }}"
-                                    data-durasiteks="{{ $emp['durasi_teks'] ?? '-' }}">
+                                    data-durasiteks="{{ $emp['durasi_teks'] ?? '-' }}"
+                                    data-keterangan="{{ $emp['keterangan'] ?? '' }}">
                                     <td class="px-4 py-3.5 whitespace-nowrap">
                                         <p class="text-sm font-semibold text-[#161758]">{{ $emp['tanggal_teks'] }}</p>
                                         <p class="text-xs text-gray-400">{{ $emp['hari'] }}</p>
@@ -285,10 +292,17 @@
                                     <td class="px-4 py-3.5 hidden xl:table-cell">
                                         <span class="text-xs text-gray-600">{{ $emp['kantor_cabang'] }}</span>
                                     </td>
+                                    <td class="px-4 py-3.5 max-w-[220px]">
+                                        @if (!empty($emp['keterangan']))
+                                            <span class="text-xs text-gray-700 line-clamp-2" title="{{ $emp['keterangan'] }}">{{ $emp['keterangan'] }}</span>
+                                        @else
+                                            <span class="text-xs text-gray-400">-</span>
+                                        @endif
+                                    </td>
                                     <td class="px-4 py-3.5 text-center">
                                         <button type="button"
-                                                onclick="openVerifikasiModal({{ $emp['id'] }}, '{{ addslashes($emp['nama']) }}', '{{ addslashes($emp['kode_pegawai']) }}', '{{ addslashes($emp['jabatan']) }}', '{{ $emp['check_in'] ?? '' }}', '{{ $emp['check_out'] ?? '' }}', '{{ $emp['status'] }}', '{{ $emp['total_jam_kerja'] ?? 0 }}', '{{ $emp['durasi_teks'] ?? '-' }}', '{{ $emp['tanggal'] }}', '{{ $emp['tanggal_teks'] }}')"
-                                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#161758] text-white text-xs font-semibold rounded-lg hover:bg-[#0a0b33] transition-all duration-200 shadow-sm hover:shadow">
+                                                onclick="openVerifikasiModal({{ $emp['id'] }}, '{{ addslashes($emp['nama']) }}', '{{ addslashes($emp['kode_pegawai']) }}', '{{ addslashes($emp['jabatan']) }}', '{{ $emp['check_in'] ?? '' }}', '{{ $emp['check_out'] ?? '' }}', '{{ $emp['status'] }}', '{{ $emp['total_jam_kerja'] ?? 0 }}', '{{ $emp['durasi_teks'] ?? '-' }}', '{{ $emp['tanggal'] }}', '{{ $emp['tanggal_teks'] }}', this)"
+                                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#161758] text-white text-xs font-semibold rounded-lg hover:bg-[#0a0b33] transition-all duration-200 shadow-sm hover:shadow whitespace-nowrap">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                             </svg>
@@ -298,7 +312,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="9" class="px-4 py-12 text-center">
+                                    <td colspan="10" class="px-4 py-12 text-center">
                                         <div class="flex flex-col items-center justify-center text-gray-400">
                                             <svg class="w-12 h-12 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -499,6 +513,18 @@
                         </div>
                     </div>
 
+                    {{-- Keterangan / Kegiatan Manual --}}
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="vKeterangan" class="block text-xs font-semibold text-gray-700 uppercase tracking-wider">Keterangan / Kegiatan (Opsional)</label>
+                            <button type="button" onclick="document.getElementById('vKeterangan').value = ''" class="text-[11px] text-red-500 hover:text-red-700 font-medium">Kosongkan</button>
+                        </div>
+                        <textarea id="vKeterangan" rows="2" maxlength="500"
+                                  placeholder="Contoh: WFH, Mengajar, Pelatihan Siswa, Lomba, Bazar, dll."
+                                  class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-800 focus:ring-2 focus:ring-[#161758] focus:border-[#161758] transition resize-none"></textarea>
+                        <p class="text-[11px] text-gray-400 mt-1">Akan tampil di tabel web dan kolom Keterangan saat Export Excel.</p>
+                    </div>
+
                     {{-- Estimasi & Akumulasi Jam Kerja Live --}}
                     <div id="estimasiJamKerja" class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/80 rounded-xl p-4 text-center transition-all">
                         <div class="flex items-center justify-center gap-1.5 text-xs font-semibold text-blue-800 mb-1">
@@ -634,9 +660,13 @@ function updateModalGpsBadge(active) {
 // ==========================================================
 // MODAL VERIFIKASI & UBAH
 // ==========================================================
-function openVerifikasiModal(id, nama, kode, jabatan, checkin, checkout, status, totalJam, durasiTeks, tanggal, tanggalTeks) {
+function openVerifikasiModal(id, nama, kode, jabatan, checkin, checkout, status, totalJam, durasiTeks, tanggal, tanggalTeks, triggerBtn) {
     const hasCheckin  = checkin && checkin !== '';
     const hasCheckout = checkout && checkout !== '';
+    const rowEl = triggerBtn ? triggerBtn.closest('tr') : null;
+    const keteranganVal = rowEl && rowEl.dataset && typeof rowEl.dataset.keterangan === 'string'
+        ? rowEl.dataset.keterangan
+        : '';
 
     document.getElementById('vKaryawanId').value = id;
     document.getElementById('vNama').value        = nama;
@@ -648,12 +678,16 @@ function openVerifikasiModal(id, nama, kode, jabatan, checkin, checkout, status,
     document.getElementById('vCurrentCheckout').textContent = hasCheckout ? checkout : '-';
     document.getElementById('vCurrentTotalJam').textContent  = (totalJam > 0 ? totalJam + ' Jam' : '-') + (durasiTeks && durasiTeks !== '-' ? ' (' + durasiTeks + ')' : '');
 
-    const jamMasukInput  = document.getElementById('vJamMasuk');
-    const jamKeluarInput = document.getElementById('vJamKeluar');
-    const statusSelect   = document.getElementById('vStatus');
+    const jamMasukInput   = document.getElementById('vJamMasuk');
+    const jamKeluarInput  = document.getElementById('vJamKeluar');
+    const statusSelect    = document.getElementById('vStatus');
+    const keteranganInput = document.getElementById('vKeterangan');
 
     jamMasukInput.value  = hasCheckin ? checkin : '';
     jamKeluarInput.value = hasCheckout ? checkout : '';
+    if (keteranganInput) {
+        keteranganInput.value = keteranganVal;
+    }
 
     if (status && status !== '') {
         statusSelect.value = status;
@@ -753,13 +787,14 @@ function submitVerifikasi() {
     const jamMasuk   = document.getElementById('vJamMasuk').value;
     const jamKeluar  = document.getElementById('vJamKeluar').value;
     const status     = document.getElementById('vStatus').value;
+    const keterangan = document.getElementById('vKeterangan').value.trim();
 
     // Tombol Verifikasi/Ubah hanya memakai SATU modal (modal verifikasi ini).
     // Tidak ada lagi dialog konfirmasi tambahan - langsung simpan ke server.
-    doSubmitVerifikasi(karyawanId, nama, tanggal, jamMasuk, jamKeluar, status);
+    doSubmitVerifikasi(karyawanId, nama, tanggal, jamMasuk, jamKeluar, status, keterangan);
 }
 
-function doSubmitVerifikasi(karyawanId, nama, tanggal, jamMasuk, jamKeluar, status) {
+function doSubmitVerifikasi(karyawanId, nama, tanggal, jamMasuk, jamKeluar, status, keterangan) {
     // Cegah submit ganda (klik tombol lebih dari sekali saat request berjalan)
     if (isSubmittingVerifikasi) return;
     isSubmittingVerifikasi = true;
@@ -791,6 +826,7 @@ function doSubmitVerifikasi(karyawanId, nama, tanggal, jamMasuk, jamKeluar, stat
             jam_masuk:   jamMasuk || null,
             jam_keluar:  jamKeluar || null,
             status:      status || null,
+            keterangan:  keterangan || null,
         })
     })
     .then(r => r.json().then(d => ({ status: r.status, data: d })))

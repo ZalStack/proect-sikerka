@@ -245,4 +245,58 @@ class Revisi7SpsExportVerifikasiTest extends TestCase
             Carbon::setTestNow();
         }
     }
+
+    public function test_verifikasi_store_saves_manual_keterangan_and_exports_to_excel(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 12, 20, 10, 0, 0, 'Asia/Jakarta'));
+
+        try {
+            $hr = $this->createKaryawan(['posisi' => 'hr', 'nama_lengkap' => 'HR Manager']);
+            $karyawan = $this->createKaryawan(['nama_lengkap' => 'Rathri Candra Dewi']);
+
+            $this->actingAs($hr);
+
+            $storeResponse = $this->postJson(route('hr.absensi.verifikasi.store'), [
+                'karyawan_id' => $karyawan->id,
+                'tanggal' => '2026-12-20',
+                'jam_masuk' => '08:00',
+                'jam_keluar' => '14:00',
+                'status' => 'Hadir',
+                'keterangan' => 'Mengajar Pelatihan Olimpiade (Hari Libur)',
+            ]);
+
+            $storeResponse->assertStatus(200)->assertJson([
+                'success' => true,
+                'data' => [
+                    'keterangan' => 'Mengajar Pelatihan Olimpiade (Hari Libur)',
+                ],
+            ]);
+
+            $this->assertDatabaseHas('absensis', [
+                'karyawan_id' => $karyawan->id,
+                'keterangan' => 'Mengajar Pelatihan Olimpiade (Hari Libur)',
+            ]);
+
+            $exportResponse = $this->get(route('hr.absensi.export', [
+                'start_date' => '2026-12-20',
+                'end_date' => '2026-12-20',
+            ]));
+            $exportResponse->assertStatus(200);
+
+            $tmpFile = tempnam(sys_get_temp_dir(), 'absensi_ket_') . '.xlsx';
+            file_put_contents($tmpFile, $exportResponse->streamedContent());
+
+            try {
+                $spreadsheet = IOFactory::load($tmpFile);
+                $rows = $spreadsheet->getActiveSheet()->toArray(null, false, false, false);
+                $flatText = collect($rows)->flatten()->filter()->implode("\n");
+
+                $this->assertStringContainsString('Mengajar Pelatihan Olimpiade (Hari Libur)', $flatText);
+            } finally {
+                @unlink($tmpFile);
+            }
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
 }
