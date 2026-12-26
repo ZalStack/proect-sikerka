@@ -342,14 +342,14 @@ class Revisi7SpsExportVerifikasiTest extends TestCase
             // Default (26 Des 2026) otomatis memilih periode Januari 2027 (26 Des 2026 - 25 Jan 2027)
             $defaultRes = $this->get(route('hr.absensi.index'));
             $defaultRes->assertStatus(200);
-            $defaultRes->assertSee('Karyawan Cutoff 26 Des');
             $defaultRes->assertViewHas('selectedMonth', 1);
             $defaultRes->assertViewHas('selectedYear', 2027);
+            $defaultRes->assertViewHas('absensis', fn ($p) => $p->total() === 1);
 
-            // Filter eksplisit Desember 2026 (26 Nov - 25 Des 2026) TIDAK menampilkan 26 Des 2026
+            // Filter eksplisit Desember 2026 (26 Nov - 25 Des 2026) TIDAK menampilkan absensi 26 Des 2026
             $decRes = $this->get(route('hr.absensi.index', ['month' => 12, 'year' => 2026]));
             $decRes->assertStatus(200);
-            $decRes->assertDontSee('Karyawan Cutoff 26 Des');
+            $decRes->assertViewHas('absensis', fn ($p) => $p->total() === 0);
         } finally {
             Carbon::setTestNow();
         }
