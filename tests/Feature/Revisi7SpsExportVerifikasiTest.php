@@ -321,4 +321,37 @@ class Revisi7SpsExportVerifikasiTest extends TestCase
             Carbon::setTestNow();
         }
     }
+
+    public function test_manajemen_absensi_index_uses_cutoff_26_to_25_matching_export(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 12, 26, 10, 0, 0, 'Asia/Jakarta'));
+
+        try {
+            $hr = $this->createKaryawan(['posisi' => 'hr', 'nama_lengkap' => 'HR Manager']);
+            $karyawan = $this->createKaryawan(['nama_lengkap' => 'Karyawan Cutoff 26 Des']);
+
+            Absensi::create([
+                'karyawan_id' => $karyawan->id,
+                'tanggal' => '2026-12-26',
+                'check_in' => '07:40:00',
+                'status' => 'Hadir',
+            ]);
+
+            $this->actingAs($hr);
+
+            // Default (26 Des 2026) otomatis memilih periode Januari 2027 (26 Des 2026 - 25 Jan 2027)
+            $defaultRes = $this->get(route('hr.absensi.index'));
+            $defaultRes->assertStatus(200);
+            $defaultRes->assertSee('Karyawan Cutoff 26 Des');
+            $defaultRes->assertViewHas('selectedMonth', 1);
+            $defaultRes->assertViewHas('selectedYear', 2027);
+
+            // Filter eksplisit Desember 2026 (26 Nov - 25 Des 2026) TIDAK menampilkan 26 Des 2026
+            $decRes = $this->get(route('hr.absensi.index', ['month' => 12, 'year' => 2026]));
+            $decRes->assertStatus(200);
+            $decRes->assertDontSee('Karyawan Cutoff 26 Des');
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
 }

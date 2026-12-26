@@ -539,9 +539,12 @@ class AbsensiController extends Controller
     private function applyAbsensiFilters($query, Request $request)
     {
         if ($request->filled('start_date') && $request->filled('end_date')) {
-            $query->whereBetween('tanggal', [$request->start_date, $request->end_date]);
+            $query->whereDate('tanggal', '>=', $request->start_date)
+                ->whereDate('tanggal', '<=', $request->end_date);
         } elseif ($request->filled('month') && $request->filled('year')) {
-            $query->whereMonth('tanggal', $request->month)->whereYear('tanggal', $request->year);
+            [$rangeStart, $rangeEnd] = $this->resolveCutOffPeriodRange((int) $request->month, (int) $request->year);
+            $query->whereDate('tanggal', '>=', $rangeStart->format('Y-m-d'))
+                ->whereDate('tanggal', '<=', $rangeEnd->format('Y-m-d'));
         }
 
         if ($request->filled('karyawan_id')) {
@@ -556,18 +559,33 @@ class AbsensiController extends Controller
     }
 
     /**
-     * Kalau HR belum memilih filter apapun, defaultkan ke bulan berjalan
+     * Tentukan bulan & tahun periode cut-off (tgl 26 – 25) yang sedang berjalan.
+     * Jika hari ini tanggal 26 atau lebih, otomatis masuk periode bulan berikutnya.
+     */
+    private function resolveActiveCutOffMonthYear(?Carbon $now = null): array
+    {
+        $now = $now ?: Carbon::now($this->officeTimezone);
+        $target = $now->day >= 26
+            ? $now->copy()->startOfMonth()->addMonthNoOverflow()
+            : $now->copy()->startOfMonth();
+
+        return [$target->month, $target->year];
+    }
+
+    /**
+     * Kalau HR belum memilih filter apapun, defaultkan ke periode cut-off berjalan
      * supaya halaman tidak tampil kosong saat pertama dibuka. HR tetap bebas
-     * mengganti/reset filter seperti biasa (reset akan kembali ke bulan ini juga).
+     * mengganti/reset filter seperti biasa (reset akan kembali ke periode ini juga).
      */
     private function withDefaultMonthFilter(Request $request): Request
     {
         $hasExplicitFilter = $request->filled('start_date') || $request->filled('end_date') || $request->filled('month') || $request->filled('year') || $request->filled('karyawan_id') || ($request->filled('status') && $request->status !== 'semua') || $request->filled('sort_by');
 
         if (!$hasExplicitFilter) {
+            [$activeMonth, $activeYear] = $this->resolveActiveCutOffMonthYear();
             $request->merge([
-                'month' => Carbon::now($this->officeTimezone)->month,
-                'year' => Carbon::now($this->officeTimezone)->year,
+                'month' => $activeMonth,
+                'year' => $activeYear,
             ]);
         }
 
@@ -1175,8 +1193,8 @@ class AbsensiController extends Controller
             return $this->resolveCutOffPeriodRange((int) $request->month, (int) $request->year);
         }
 
-        $now = Carbon::now($this->officeTimezone);
-        return $this->resolveCutOffPeriodRange($now->month, $now->year);
+        [$activeMonth, $activeYear] = $this->resolveActiveCutOffMonthYear();
+        return $this->resolveCutOffPeriodRange($activeMonth, $activeYear);
     }
 
     /**
