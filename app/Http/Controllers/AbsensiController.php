@@ -1014,7 +1014,8 @@ class AbsensiController extends Controller
         [$rangeStart, $rangeEnd] = $this->resolveExportDateRange($request);
 
         $absensiQuery = Absensi::with('karyawan')
-            ->whereBetween('tanggal', [$rangeStart->format('Y-m-d'), $rangeEnd->format('Y-m-d')]);
+            ->whereDate('tanggal', '>=', $rangeStart->format('Y-m-d'))
+            ->whereDate('tanggal', '<=', $rangeEnd->format('Y-m-d'));
 
         if ($request->filled('karyawan_id')) {
             $absensiQuery->where('karyawan_id', $request->karyawan_id);
