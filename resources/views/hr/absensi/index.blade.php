@@ -257,6 +257,9 @@
                                         class="px-4 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider hidden lg:table-cell">
                                         Jam Kerja</th>
                                     <th scope="col"
+                                        class="px-4 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider hidden xl:table-cell">
+                                        Keterangan</th>
+                                    <th scope="col"
                                         class="px-4 py-3.5 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                         Aksi</th>
                                 </tr>
@@ -379,6 +382,13 @@
                                             <span class="text-sm font-medium text-gray-700">{{ $item->total_jam_kerja }}
                                                 jam</span>
                                         </td>
+                                        <td class="px-4 py-3.5 hidden xl:table-cell max-w-[220px]">
+                                            @if (!empty($item->keterangan))
+                                                <span class="text-xs text-gray-700 line-clamp-2" title="{{ $item->keterangan }}">{{ $item->keterangan }}</span>
+                                            @else
+                                                <span class="text-xs text-gray-400">—</span>
+                                            @endif
+                                        </td>
                                         <td class="px-4 py-3.5 text-right">
                                             <a href="{{ route('hr.absensi.detail', $item->id) }}"
                                                 class="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-800 transition-colors">
@@ -395,7 +405,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="8" class="px-4 py-12 text-center">
+                                        <td colspan="9" class="px-4 py-12 text-center">
                                             <div class="flex flex-col items-center justify-center text-gray-400">
                                                 <svg class="w-12 h-12 mb-2" fill="none" stroke="currentColor"
                                                     viewBox="0 0 24 24">
