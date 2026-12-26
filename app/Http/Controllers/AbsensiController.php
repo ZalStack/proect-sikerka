@@ -2698,7 +2698,11 @@ class AbsensiController extends Controller
             }
         }
 
-        // Catatan Verifikasi HR (jika HR mengisi keterangan kegiatan manual, simpan bersih apa adanya)
+        // Catatan Verifikasi HR:
+        // Bila request menyertakan field `keterangan` (dari form modal verifikasi),
+        // simpan teks manual apa adanya atau null jika dikosongkan/dihapus HR.
+        // Hanya pakai catatan otomatis lama jika caller tidak mengirim key `keterangan`.
+        $hasKeteranganField = $request->exists('keterangan');
         $manualKeterangan = trim((string) $request->input('keterangan', ''));
         $catatanAksi = [];
         if ($cleanIn) $catatanAksi[] = 'Check-in ' . substr($cleanIn, 0, 5);
@@ -2717,9 +2721,11 @@ class AbsensiController extends Controller
                 $absensi->longitude = $lng;
                 $absensi->is_valid_location = true;
             }
-            $absensi->keterangan = $manualKeterangan !== ''
-                ? $manualKeterangan
-                : ($absensi->keterangan ? $absensi->keterangan . ' | ' . $catatanVerifikasi : $catatanVerifikasi);
+            if ($hasKeteranganField) {
+                $absensi->keterangan = $manualKeterangan !== '' ? $manualKeterangan : null;
+            } else {
+                $absensi->keterangan = $absensi->keterangan ? $absensi->keterangan . ' | ' . $catatanVerifikasi : $catatanVerifikasi;
+            }
             $absensi->save();
         } else {
             $kantorCabang = $locationCheck ? ($locationCheck['location_name'] ?? $locationCheck['nearest']) : 'Kantor Pusat';
@@ -2734,7 +2740,9 @@ class AbsensiController extends Controller
                 'longitude' => $lng,
                 'is_valid_location' => ($lat && $lng) ? true : false,
                 'status' => $statusToSet,
-                'keterangan' => $manualKeterangan !== '' ? $manualKeterangan : $catatanVerifikasi,
+                'keterangan' => $hasKeteranganField
+                    ? ($manualKeterangan !== '' ? $manualKeterangan : null)
+                    : $catatanVerifikasi,
             ]);
         }
 
