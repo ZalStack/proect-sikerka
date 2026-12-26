@@ -190,7 +190,7 @@
                             <select name="year"
                                 class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
                                 <option value="">Semua Tahun</option>
-                                @for ($y = $currentYear; $y >= $currentYear - 4; $y--)
+                                @for ($y = $currentYear + 1; $y >= $currentYear - 4; $y--)
                                     <option value="{{ $y }}" {{ (int) $activeYear === $y ? 'selected' : '' }}>
                                         {{ $y }}
                                     </option>
