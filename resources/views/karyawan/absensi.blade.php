@@ -74,6 +74,36 @@
                 <!-- Tombol Absensi -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300 p-4 sm:p-6 mb-6">
                     <h2 class="text-lg font-semibold text-[#161758] mb-4">Absensi Hari Ini</h2>
+
+                    @if (!empty($isHariLibur))
+                        <!-- Keterangan Jobdesk Khusus Hari Libur / Tanggal Merah -->
+                        <div id="holidayKeteranganBox" class="mb-4 rounded-xl border border-amber-300 bg-amber-50/80 p-3.5 sm:p-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                <label for="keteranganJobdesk" class="text-xs sm:text-sm font-bold text-[#161758] flex items-center gap-1.5">
+                                    <span>📝 Keterangan Jobdesk (Hari Libur / Tanggal Merah)</span>
+                                    <span class="text-[#ec1d1d]">*</span>
+                                </label>
+                                <span class="inline-flex items-center rounded-full bg-amber-200/80 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                                    📅 {{ $keteranganLibur ?: 'Hari Libur' }}
+                                </span>
+                            </div>
+                            <textarea id="keteranganJobdesk" rows="2" maxlength="500"
+                                placeholder="Tuliskan kegiatan / jobdesk yang dikerjakan hari ini (contoh: Pengawasan lomba, mengajar kelas khusus, piket kantor)..."
+                                class="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm text-[#1B1B1B] placeholder:text-slate-400 focus:border-[#27438D] focus:outline-none focus:ring-2 focus:ring-[#00a2e9]/30">{{ $todayAbsensi->keterangan ?? '' }}</textarea>
+                            <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+                                <p class="text-[11px] text-amber-900/90">
+                                    Wajib diisi saat Check-in (min. 5 karakter) &amp; masih bisa diedit selama masih di hari ini.
+                                </p>
+                                <div id="btnSaveKeteranganWrapper" class="{{ $todayAbsensi && $todayAbsensi->check_in ? '' : 'hidden' }}">
+                                    <button type="button" id="btnSaveKeterangan" onclick="saveHolidayKeterangan()"
+                                        class="inline-flex items-center gap-1.5 rounded-lg bg-[#27438D] hover:bg-[#161758] text-white px-3.5 py-1.5 text-xs font-semibold transition-colors duration-200 disabled:opacity-50 cursor-pointer">
+                                        💾 Simpan Perubahan Keterangan
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <button id="btnCheckIn" onclick="handleCheckIn()"
                             class="bg-[#2E7D3E] text-white px-6 py-4 rounded-lg hover:bg-[#009a4b] transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-lg font-semibold">🟢
@@ -128,6 +158,11 @@
                             <p>🏢 Kantor: <span id="kantorText" class="font-semibold">-</span></p>
                             <p>⏱️ Total Jam: <span id="totalJamText" class="font-semibold">0</span> jam</p>
                         </div>
+                        @if (!empty($isHariLibur))
+                            <div class="md:col-span-2 pt-2 mt-1 border-t border-slate-200">
+                                <p>📝 Keterangan Jobdesk: <span id="keteranganStatusText" class="font-semibold text-[#161758]">{{ $todayAbsensi->keterangan ?? '-' }}</span></p>
+                            </div>
+                        @endif
                     </div>
                 </div>
 
@@ -814,12 +849,39 @@
                 return;
             }
 
+            const isHariLiburToday = {{ !empty($isHariLibur) ? 'true' : 'false' }};
+            const keteranganEl = document.getElementById('keteranganJobdesk');
+            const keteranganVal = keteranganEl ? keteranganEl.value.trim() : '';
+
+            if (action === 'checkin' && isHariLiburToday && keteranganVal.length < 5) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Keterangan Jobdesk Wajib Diisi',
+                    text: 'Hari ini adalah hari libur / tanggal merah. Mohon isi keterangan jobdesk minimal 5 karakter sebelum Check-in.',
+                    confirmButtonColor: '#27438D'
+                });
+                if (keteranganEl) keteranganEl.focus();
+                return;
+            }
+
             document.getElementById('btnCheckIn').disabled = true;
             document.getElementById('btnCheckOut').disabled = true;
 
             const url = action === 'checkin' ?
                 '{{ route('karyawan.absensi.checkin') }}' :
                 '{{ route('karyawan.absensi.checkout') }}';
+
+            const payload = {
+                latitude: currentLocation.latitude,
+                longitude: currentLocation.longitude,
+                accuracy: currentLocation.accuracy || 0,
+                client_flags: Array.from(clientSuspicionFlags),
+                device_fingerprint: buildDeviceFingerprint()
+            };
+
+            if (action === 'checkin' && isHariLiburToday) {
+                payload.keterangan = keteranganVal;
+            }
 
             fetch(url, {
                     method: 'POST',
@@ -828,13 +890,7 @@
                         'X-CSRF-TOKEN': csrfToken,
                         'Accept': 'application/json'
                     },
-                    body: JSON.stringify({
-                        latitude: currentLocation.latitude,
-                        longitude: currentLocation.longitude,
-                        accuracy: currentLocation.accuracy || 0,
-                        client_flags: Array.from(clientSuspicionFlags),
-                        device_fingerprint: buildDeviceFingerprint()
-                    })
+                    body: JSON.stringify(payload)
                 })
                 .then(response => response.json().then(data => ({
                     status: response.status,
@@ -925,6 +981,81 @@
             performAbsensi('checkout');
         }
 
+        function saveHolidayKeterangan() {
+            const keteranganEl = document.getElementById('keteranganJobdesk');
+            const btnSave = document.getElementById('btnSaveKeterangan');
+            if (!keteranganEl) return;
+
+            const keteranganVal = keteranganEl.value.trim();
+            if (keteranganVal.length < 5) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Keterangan Terlalu Singkat',
+                    text: 'Mohon isi keterangan jobdesk minimal 5 karakter.',
+                    confirmButtonColor: '#27438D'
+                });
+                keteranganEl.focus();
+                return;
+            }
+
+            if (btnSave) {
+                btnSave.disabled = true;
+                btnSave.textContent = '⏳ Menyimpan...';
+            }
+
+            fetch('{{ route('karyawan.absensi.keterangan') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        keterangan: keteranganVal
+                    })
+                })
+                .then(response => response.json().then(data => ({
+                    status: response.status,
+                    data
+                })))
+                .then(({ data }) => {
+                    if (data.success) {
+                        const statusKetEl = document.getElementById('keteranganStatusText');
+                        if (statusKetEl) {
+                            statusKetEl.textContent = data.data?.keterangan || keteranganVal;
+                        }
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Keterangan Tersimpan',
+                            text: data.message || 'Keterangan jobdesk hari libur berhasil diperbarui.',
+                            timer: 2500,
+                            confirmButtonColor: '#2E7D3E'
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Gagal Menyimpan',
+                            text: data.message || 'Gagal memperbarui keterangan jobdesk.',
+                            confirmButtonColor: '#ec1d1d'
+                        });
+                    }
+                })
+                .catch(() => {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error!',
+                        text: 'Terjadi kesalahan pada server.',
+                        confirmButtonColor: '#ec1d1d'
+                    });
+                })
+                .finally(() => {
+                    if (btnSave) {
+                        btnSave.disabled = false;
+                        btnSave.textContent = '💾 Simpan Perubahan Keterangan';
+                    }
+                });
+        }
+
         // ==========================================================
         // UPDATE BUTTONS
         // ==========================================================
@@ -994,6 +1125,23 @@
                         document.getElementById('tanggalText').textContent = d.tanggal || '-';
                         document.getElementById('hariText').textContent = d.hari || '-';
                         document.getElementById('totalJamText').textContent = d.total_jam || '0';
+
+                        const statusKetEl = document.getElementById('keteranganStatusText');
+                        if (statusKetEl) {
+                            statusKetEl.textContent = d.keterangan && d.keterangan.trim() !== '' ? d.keterangan : '-';
+                        }
+                        const inputKetEl = document.getElementById('keteranganJobdesk');
+                        if (inputKetEl && document.activeElement !== inputKetEl && d.keterangan) {
+                            inputKetEl.value = d.keterangan;
+                        }
+                        const saveKetWrap = document.getElementById('btnSaveKeteranganWrapper');
+                        if (saveKetWrap) {
+                            if (d.check_in && d.check_in !== '-' && d.check_in !== 'null') {
+                                saveKetWrap.classList.remove('hidden');
+                            } else {
+                                saveKetWrap.classList.add('hidden');
+                            }
+                        }
 
                         if (d.server_timestamp_ms) {
                             syncServerTime(d.server_timestamp_ms);

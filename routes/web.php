@@ -413,6 +413,9 @@ Route::middleware('auth')->group(function () {
                 Route::post('/absensi/checkout', [AbsensiController::class, 'checkOut'])
                     ->name('absensi.checkout')
                     ->middleware(['throttle:10,1', 'presensi.banned']);
+                Route::post('/absensi/keterangan', [AbsensiController::class, 'updateKeterangan'])
+                    ->name('absensi.keterangan')
+                    ->middleware(['throttle:20,1', 'presensi.banned']);
                 Route::get('/absensi/status', [AbsensiController::class, 'status'])->name('absensi.status');
                 Route::get('/absensi/server-time', [AbsensiController::class, 'serverTime'])->name('absensi.server-time');
                 Route::get('/absensi/riwayat', [AbsensiController::class, 'getRiwayat'])->name('absensi.riwayat');

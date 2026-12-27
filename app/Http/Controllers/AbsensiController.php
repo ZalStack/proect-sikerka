@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Absensi;
+use App\Models\HariLibur;
 use App\Models\Karyawan;
 use App\Models\RemoteAccessViolation;
 use App\Services\RemoteAccessDetectionService;
@@ -174,6 +175,17 @@ class AbsensiController extends Controller
         $user = Auth::user();
         $today = Carbon::today($this->officeTimezone);
         $now = Carbon::now($this->officeTimezone);
+        $isHariLibur = HariLibur::isHariLibur($today);
+
+        if ($isHariLibur) {
+            $request->validate([
+                'keterangan' => 'required|string|min:5|max:500',
+            ], [
+                'keterangan.required' => 'Keterangan jobdesk wajib diisi saat check-in di hari libur / tanggal merah.',
+                'keterangan.min' => 'Keterangan jobdesk minimal 5 karakter.',
+                'keterangan.max' => 'Keterangan jobdesk maksimal 500 karakter.',
+            ]);
+        }
 
         // ==========================================================
         // ANTI FAKE GPS: cek sinyal kecurangan SEBELUM validasi lokasi
@@ -263,25 +275,32 @@ class AbsensiController extends Controller
             );
         }
 
+        $absensiData = [
+            'check_in' => $now,
+            'kantor_cabang' => $locationCheck['location_name'] ?? $locationCheck['nearest'],
+            'status' => 'Hadir',
+            'latitude' => $request->latitude,
+            'longitude' => $request->longitude,
+            'location_accuracy' => $request->accuracy,
+            'is_valid_location' => $locationCheck['valid'],
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 255),
+            'device_fingerprint_hash' => $remoteAssessment['fingerprint']['hash'] ?? null,
+            'is_suspicious' => $suspicion['is_suspicious'] || $remoteViolation !== null,
+            'suspicious_reason' => $this->combinedSuspiciousReason($suspicion, $remoteViolation !== null),
+        ];
+
+        // Keterangan jobdesk hanya disimpan dari input karyawan pada hari libur / tanggal merah
+        if ($isHariLibur) {
+            $absensiData['keterangan'] = trim((string) $request->input('keterangan'));
+        }
+
         $absensi = Absensi::updateOrCreate(
             [
                 'karyawan_id' => $user->id,
                 'tanggal' => $today,
             ],
-            [
-                'check_in' => $now,
-                'kantor_cabang' => $locationCheck['location_name'] ?? $locationCheck['nearest'],
-                'status' => 'Hadir',
-                'latitude' => $request->latitude,
-                'longitude' => $request->longitude,
-                'location_accuracy' => $request->accuracy,
-                'is_valid_location' => $locationCheck['valid'],
-                'ip_address' => $request->ip(),
-                'user_agent' => substr((string) $request->userAgent(), 0, 255),
-                'device_fingerprint_hash' => $remoteAssessment['fingerprint']['hash'] ?? null,
-                'is_suspicious' => $suspicion['is_suspicious'] || $remoteViolation !== null,
-                'suspicious_reason' => $this->combinedSuspiciousReason($suspicion, $remoteViolation !== null),
-            ],
+            $absensiData,
         );
 
         // Tautkan record pelanggaran (antrean review Superadmin) ke data absensi hari ini
@@ -298,6 +317,7 @@ class AbsensiController extends Controller
                 'tanggal' => $now->format('d-m-Y'),
                 'kantor' => $locationCheck['location_name'] ?? $locationCheck['nearest'],
                 'status' => 'Hadir',
+                'keterangan' => $absensi->keterangan,
                 'distance' => $locationCheck['distance'],
                 'location' => [
                     'latitude' => $request->latitude,
@@ -325,6 +345,17 @@ class AbsensiController extends Controller
         $user = Auth::user();
         $today = Carbon::today($this->officeTimezone);
         $now = Carbon::now($this->officeTimezone);
+        $isHariLibur = HariLibur::isHariLibur($today);
+
+        if ($isHariLibur) {
+            $request->validate([
+                'keterangan' => 'required|string|min:5|max:500',
+            ], [
+                'keterangan.required' => 'Keterangan jobdesk wajib diisi saat check-in di hari libur / tanggal merah.',
+                'keterangan.min' => 'Keterangan jobdesk minimal 5 karakter.',
+                'keterangan.max' => 'Keterangan jobdesk maksimal 500 karakter.',
+            ]);
+        }
 
         // ==========================================================
         // ANTI FAKE GPS: cek sinyal kecurangan SEBELUM validasi lokasi
@@ -467,6 +498,53 @@ class AbsensiController extends Controller
     /**
      * Cek status absensi
      */
+    /**
+     * Perbarui keterangan jobdesk khusus hari libur / tanggal merah
+     * (hanya berlaku untuk absensi milik sendiri di hari yang sama setelah check-in).
+     */
+    public function updateKeterangan(Request $request)
+    {
+        $user = Auth::user();
+        $today = Carbon::today($this->officeTimezone);
+
+        if (!HariLibur::isHariLibur($today)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pengisian keterangan jobdesk hanya tersedia pada hari libur atau tanggal merah.',
+                'code' => 'NOT_HOLIDAY',
+            ], 403);
+        }
+
+        $request->validate([
+            'keterangan' => 'required|string|min:5|max:500',
+        ], [
+            'keterangan.required' => 'Keterangan jobdesk wajib diisi.',
+            'keterangan.min' => 'Keterangan jobdesk minimal 5 karakter.',
+            'keterangan.max' => 'Keterangan jobdesk maksimal 500 karakter.',
+        ]);
+
+        $absensi = Absensi::where('karyawan_id', $user->id)->whereDate('tanggal', $today)->first();
+
+        if (!$absensi || !$absensi->check_in) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda harus melakukan check-in terlebih dahulu sebelum mengisi keterangan jobdesk.',
+                'code' => 'NOT_CHECKED_IN',
+            ], 422);
+        }
+
+        $absensi->keterangan = trim((string) $request->input('keterangan'));
+        $absensi->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Keterangan jobdesk hari libur berhasil diperbarui.',
+            'data' => [
+                'keterangan' => $absensi->keterangan,
+            ],
+        ]);
+    }
+
     public function status()
     {
         $user = Auth::user();
@@ -476,6 +554,8 @@ class AbsensiController extends Controller
         $absensi = Absensi::where('karyawan_id', $user->id)->whereDate('tanggal', $today)->first();
 
         $todayName = $now->locale('id')->isoFormat('dddd');
+        $isHariLibur = HariLibur::isHariLibur($today);
+        $keteranganLibur = HariLibur::getKeteranganLibur($today);
 
         return response()->json([
             'success' => true,
@@ -483,6 +563,9 @@ class AbsensiController extends Controller
                 'check_in' => $absensi && $absensi->check_in ? Carbon::parse($absensi->check_in)->format('H:i:s') : null,
                 'check_out' => $absensi && $absensi->check_out ? Carbon::parse($absensi->check_out)->format('H:i:s') : null,
                 'status' => $absensi ? $absensi->status : 'Belum Absen',
+                'keterangan' => $absensi ? ($absensi->keterangan ?? '') : '',
+                'is_hari_libur' => $isHariLibur,
+                'keterangan_libur' => $keteranganLibur,
                 'kantor' => $absensi ? $absensi->kantor_cabang : null,
                 'total_jam' => $absensi ? $absensi->total_jam_kerja : 0,
                 'tanggal' => $today->format('d-m-Y'),
@@ -781,7 +864,10 @@ class AbsensiController extends Controller
         $startDate = $request->input('start_date');
         $endDate = $request->input('end_date');
 
-        return view('karyawan.absensi', compact('todayAbsensi', 'formattedRiwayat', 'riwayat', 'officeLocations', 'statuses', 'selectedStatus', 'startDate', 'endDate'));
+        $isHariLibur = HariLibur::isHariLibur($today);
+        $keteranganLibur = HariLibur::getKeteranganLibur($today);
+
+        return view('karyawan.absensi', compact('todayAbsensi', 'formattedRiwayat', 'riwayat', 'officeLocations', 'statuses', 'selectedStatus', 'startDate', 'endDate', 'isHariLibur', 'keteranganLibur'));
     }
 
     /**
