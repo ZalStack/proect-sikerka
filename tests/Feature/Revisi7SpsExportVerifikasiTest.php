@@ -399,6 +399,14 @@ class Revisi7SpsExportVerifikasiTest extends TestCase
                 'data' => ['keterangan' => 'Pengawasan Lomba ITMC'],
             ]);
 
+            // Check-out di hari libur TIDAK boleh ditolak karena keterangan tidak dikirim ulang di payload checkout
+            $checkoutRes = $this->postJson(route('karyawan.absensi.checkout'), [
+                'latitude' => -6.586887,
+                'longitude' => 106.758900,
+                'accuracy' => 10,
+            ]);
+            $this->assertNotEquals(422, $checkoutRes->getStatusCode());
+
             $this->assertDatabaseHas('absensis', [
                 'karyawan_id' => $karyawan->id,
                 'keterangan' => 'Pengawasan Lomba ITMC',

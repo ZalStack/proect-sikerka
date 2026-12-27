@@ -345,17 +345,6 @@ class AbsensiController extends Controller
         $user = Auth::user();
         $today = Carbon::today($this->officeTimezone);
         $now = Carbon::now($this->officeTimezone);
-        $isHariLibur = HariLibur::isHariLibur($today);
-
-        if ($isHariLibur) {
-            $request->validate([
-                'keterangan' => 'required|string|min:5|max:500',
-            ], [
-                'keterangan.required' => 'Keterangan jobdesk wajib diisi saat check-in di hari libur / tanggal merah.',
-                'keterangan.min' => 'Keterangan jobdesk minimal 5 karakter.',
-                'keterangan.max' => 'Keterangan jobdesk maksimal 500 karakter.',
-            ]);
-        }
 
         // ==========================================================
         // ANTI FAKE GPS: cek sinyal kecurangan SEBELUM validasi lokasi
