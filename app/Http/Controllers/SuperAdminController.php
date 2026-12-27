@@ -1267,11 +1267,11 @@ class SuperAdminController extends Controller
         $currentYear = (int) Carbon::now()->year;
         $selectedYear = (int) $request->input('tahun', $currentYear);
 
-        // Jika belum ada data di database untuk tahun berjalan / terpilih (2026, 2027, 2028, dst.),
+        // Jika belum ada data di database untuk tahun berjalan / tahun depan (2026, 2027, 2028, dst.),
         // lakukan sinkronisasi otomatis dari API (dibatasi 1x/hari via cache agar tetap cepat bila API offline)
         if (
             $selectedYear >= 2026
-            && $selectedYear <= $currentYear
+            && $selectedYear <= ($currentYear + 1)
             && HariLibur::where('tahun', $selectedYear)->count() === 0
             && !\Illuminate\Support\Facades\Cache::has("hari_libur_autosync_{$selectedYear}")
         ) {
@@ -1283,15 +1283,14 @@ class SuperAdminController extends Controller
             ->orderBy('tanggal', 'asc')
             ->get();
 
-        // Ambil tahun-tahun yang sudah tersimpan di database + tahun berjalan saat ini
+        // Ambil tahun-tahun yang sudah tersimpan di database + tahun berjalan & tahun depan
         $dbYears = HariLibur::select('tahun')
             ->distinct()
             ->pluck('tahun')
             ->map(fn($y) => (int) $y)
             ->toArray();
 
-        // Hanya sertakan tahun yang ada di database dan tahun berjalan saat ini (tidak memunculkan tahun depan yang belum tiba)
-        $availableYears = array_values(array_unique(array_merge($dbYears, [$currentYear, $selectedYear])));
+        $availableYears = array_values(array_unique(array_merge($dbYears, [$currentYear, $currentYear + 1, $selectedYear])));
         rsort($availableYears);
 
         return view('superadmin.hari-libur', compact('hariLiburs', 'selectedYear', 'availableYears'));

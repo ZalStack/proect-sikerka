@@ -487,7 +487,13 @@ class Revisi7SpsExportVerifikasiTest extends TestCase
 
                 $this->assertStringContainsString('Libur', $flatText);
                 $this->assertStringContainsString('WFH', $flatText);
+                $this->assertStringContainsString('Jumlah WFH', $flatText);
+                $this->assertStringContainsString('Total WFH', $flatText);
                 $this->assertStringContainsString('Rekap soal ITMC dari rumah', $flatText);
+
+                // Pastikan rumus Jumlah Masuk di Hari Libur memakai COUNTIFS (cek status Hadir), bukan COUNTIF saja
+                $rawFormulas = collect($rows)->flatten()->filter(fn ($v) => is_string($v) && str_contains($v, 'COUNTIFS'))->implode("\n");
+                $this->assertStringContainsString('COUNTIFS(', $rawFormulas);
             } finally {
                 @unlink($tmpFile);
             }

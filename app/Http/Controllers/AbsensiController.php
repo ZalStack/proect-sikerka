@@ -1680,11 +1680,11 @@ class AbsensiController extends Controller
             // RINGKASAN MENGGUNAKAN RUMUS DARI BARIS DATA
             // ==========================================================
 
-            // 1. Jumlah Hari Kerja (menghitung baris dengan status Hadir, Perjalanan Dinas, atau Cuti)
+            // 1. Jumlah Hari Kerja (menghitung baris dengan status Hadir, WFH, Perjalanan Dinas, atau Cuti)
             $sheet->mergeCells("A{$row}:F{$row}");
             $sheet->mergeCells("G{$row}:{$lastCol}{$row}");
-            $sheet->setCellValue("A{$row}", 'Jumlah Hari Kerja (Hadir + Perjalanan Dinas + Cuti)');
-            $sheet->setCellValue("G{$row}", "=COUNTIF(F{$dataRowStart}:F{$dataRowEnd},\"Hadir\")+COUNTIF(F{$dataRowStart}:F{$dataRowEnd},\"Perjalanan Dinas\")+COUNTIF(F{$dataRowStart}:F{$dataRowEnd},\"Cuti\")");
+            $sheet->setCellValue("A{$row}", 'Jumlah Hari Kerja (Hadir + WFH + Perjalanan Dinas + Cuti)');
+            $sheet->setCellValue("G{$row}", "=COUNTIF(F{$dataRowStart}:F{$dataRowEnd},\"Hadir\")+COUNTIF(F{$dataRowStart}:F{$dataRowEnd},\"WFH\")+COUNTIF(F{$dataRowStart}:F{$dataRowEnd},\"Perjalanan Dinas\")+COUNTIF(F{$dataRowStart}:F{$dataRowEnd},\"Cuti\")");
             $sheet->getStyle("A{$row}:{$lastCol}{$row}")->applyFromArray([
                 'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $colorSummaryBg]],
                 'font' => ['size' => 10],
@@ -1762,9 +1762,9 @@ class AbsensiController extends Controller
             ]);
             $row++;
 
-            // 6-11. Rekap Status (COUNTIF)
-            $statuses = ['Hadir', 'Izin', 'Sakit', 'Alpha', 'Perjalanan Dinas', 'Cuti'];
-            $statusLabels = ['Jumlah Hadir', 'Jumlah Izin', 'Jumlah Sakit', 'Jumlah Alpha', 'Jumlah Perjalanan Dinas', 'Jumlah Cuti'];
+            // 6-12. Rekap Status (COUNTIF)
+            $statuses = ['Hadir', 'WFH', 'Izin', 'Sakit', 'Alpha', 'Perjalanan Dinas', 'Cuti'];
+            $statusLabels = ['Jumlah Hadir', 'Jumlah WFH', 'Jumlah Izin', 'Jumlah Sakit', 'Jumlah Alpha', 'Jumlah Perjalanan Dinas', 'Jumlah Cuti'];
 
             foreach ($statuses as $idx => $status) {
                 $sheet->mergeCells("A{$row}:F{$row}");
@@ -1783,11 +1783,11 @@ class AbsensiController extends Controller
                 $row++;
             }
 
-            // 12. Jumlah Masuk di Hari Minggu & Senin (hari libur)
+            // 13. Jumlah Masuk di Hari Minggu & Senin (hanya yang benar-benar Hadir/WFH, bukan status Libur)
             $sheet->mergeCells("A{$row}:F{$row}");
             $sheet->mergeCells("G{$row}:{$lastCol}{$row}");
             $sheet->setCellValue("A{$row}", 'Jumlah Masuk di Hari Libur (Minggu & Senin)');
-            $sheet->setCellValue("G{$row}", "=COUNTIF(C{$dataRowStart}:C{$dataRowEnd},\"Minggu\")+COUNTIF(C{$dataRowStart}:C{$dataRowEnd},\"Senin\")");
+            $sheet->setCellValue("G{$row}", "=COUNTIFS(C{$dataRowStart}:C{$dataRowEnd},\"Minggu\",F{$dataRowStart}:F{$dataRowEnd},\"Hadir\")+COUNTIFS(C{$dataRowStart}:C{$dataRowEnd},\"Senin\",F{$dataRowStart}:F{$dataRowEnd},\"Hadir\")");
             $sheet->getStyle("A{$row}:{$lastCol}{$row}")->applyFromArray([
                 'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $colorSummaryBg]],
                 'font' => ['size' => 10],
@@ -1836,7 +1836,8 @@ class AbsensiController extends Controller
         } else {
             $grandPairs = [
                 ['Jumlah Karyawan', $totalKaryawanCount],
-                ['Total Hari Kerja (Hadir + Perjalanan Dinas + Cuti)', "=COUNTIF(F{$grandTotalStartRow}:F{$grandTotalEndRow},\"Hadir\")+COUNTIF(F{$grandTotalStartRow}:F{$grandTotalEndRow},\"Perjalanan Dinas\")+COUNTIF(F{$grandTotalStartRow}:F{$grandTotalEndRow},\"Cuti\")"],
+                ['Total Hari Kerja (Hadir + WFH + Perjalanan Dinas + Cuti)', "=COUNTIF(F{$grandTotalStartRow}:F{$grandTotalEndRow},\"Hadir\")+COUNTIF(F{$grandTotalStartRow}:F{$grandTotalEndRow},\"WFH\")+COUNTIF(F{$grandTotalStartRow}:F{$grandTotalEndRow},\"Perjalanan Dinas\")+COUNTIF(F{$grandTotalStartRow}:F{$grandTotalEndRow},\"Cuti\")"],
+                ['Total WFH', "=COUNTIF(F{$grandTotalStartRow}:F{$grandTotalEndRow},\"WFH\")"],
                 ['Total Jam Kerja (menit)', "=SUM(H{$grandTotalStartRow}:H{$grandTotalEndRow})"],
                 ['Total Lembur (menit)', "=SUM(I{$grandTotalStartRow}:I{$grandTotalEndRow})"],
                 ['Total Keterlambatan (menit)', "=SUM(G{$grandTotalStartRow}:G{$grandTotalEndRow})"],
