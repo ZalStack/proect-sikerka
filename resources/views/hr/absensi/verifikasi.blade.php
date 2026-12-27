@@ -693,8 +693,11 @@ function openVerifikasiModal(id, nama, kode, jabatan, checkin, checkout, status,
         keteranganInput.value = keteranganVal;
     }
 
-    if (status && status !== '') {
+    const hasOption = status && Array.from(statusSelect.options).some(opt => opt.value === status);
+    if (hasOption) {
         statusSelect.value = status;
+    } else if (status === 'Tanggal Merah' || status === '-') {
+        statusSelect.value = 'Hadir';
     } else {
         statusSelect.value = (hasCheckin || hasCheckout) ? 'Hadir' : 'Alpha';
     }
