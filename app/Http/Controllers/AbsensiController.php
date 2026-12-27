@@ -1322,6 +1322,7 @@ class AbsensiController extends Controller
             'Alpha' => 'F8CBAD',
             'Perjalanan Dinas' => 'D9D2E9',
             'Cuti' => 'BDD7EE',
+            'WFH' => 'CCFBF1',
             'Libur' => 'FFF2CC',
             'Tanggal Merah' => 'FCE4D6',
             '-' => 'F1F5F9',
@@ -1333,6 +1334,7 @@ class AbsensiController extends Controller
             'Alpha' => 'C00000',
             'Perjalanan Dinas' => '5B2C87',
             'Cuti' => '1F4E78',
+            'WFH' => '0F766E',
             'Libur' => '7F6000',
             'Tanggal Merah' => 'C00000',
             '-' => '64748B',
@@ -2372,7 +2374,7 @@ class AbsensiController extends Controller
     public function updateStatus(Request $request, $id)
     {
         $request->validate([
-            'status' => 'required|in:Hadir,Izin,Sakit,Alpha,Perjalanan Dinas,Cuti',
+            'status' => 'required|in:Hadir,Izin,Sakit,Alpha,Perjalanan Dinas,Cuti,WFH,Libur',
             'keterangan' => 'nullable|string',
         ]);
 
@@ -2749,7 +2751,7 @@ class AbsensiController extends Controller
             'tanggal'      => 'required|date',
             'jam_masuk'    => 'nullable|string',
             'jam_keluar'   => 'nullable|string',
-            'status'       => 'nullable|string|in:Hadir,Izin,Sakit,Alpha,Perjalanan Dinas,Cuti',
+            'status'       => 'nullable|string|in:Hadir,Izin,Sakit,Alpha,Perjalanan Dinas,Cuti,WFH,Libur',
             'keterangan'   => 'nullable|string|max:500',
         ]);
 
@@ -2800,6 +2802,14 @@ class AbsensiController extends Controller
             } else {
                 $statusToSet = 'Alpha';
             }
+        }
+
+        // Jika HR menetapkan status Libur, kosongkan jam masuk/keluar & total jam kerja
+        if ($statusToSet === 'Libur') {
+            $cleanIn = null;
+            $cleanOut = null;
+            $totalJamKerja = 0;
+            $durasiTeks = '0 Jam';
         }
 
         // Catatan Verifikasi HR:

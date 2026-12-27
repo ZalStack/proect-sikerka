@@ -11,7 +11,7 @@ class Absensi extends Model
     use HasFactory;
 
     // Daftar status yang diperbolehkan
-    const STATUSES = ['Hadir', 'Izin', 'Sakit', 'Alpha', 'Perjalanan Dinas', 'Cuti'];
+    const STATUSES = ['Hadir', 'Izin', 'Sakit', 'Alpha', 'Perjalanan Dinas', 'Cuti', 'WFH', 'Libur'];
 
     protected $fillable = [
         'karyawan_id',

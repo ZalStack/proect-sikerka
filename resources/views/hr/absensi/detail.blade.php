@@ -385,6 +385,10 @@
                                     </option>
                                     <option value="Cuti" {{ $absensi->status == 'Cuti' ? 'selected' : '' }}>Cuti
                                     </option>
+                                    <option value="WFH" {{ $absensi->status == 'WFH' ? 'selected' : '' }}>WFH
+                                    </option>
+                                    <option value="Libur" {{ $absensi->status == 'Libur' ? 'selected' : '' }}>Libur
+                                    </option>
                                 </select>
                             </div>
                             <div style="width: 100%; max-width: 480px;">

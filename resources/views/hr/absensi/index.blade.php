@@ -141,6 +141,10 @@
                                 </option>
                                 <option value="Cuti" {{ request('status') == 'Cuti' ? 'selected' : '' }}>Cuti
                                 </option>
+                                <option value="WFH" {{ request('status') == 'WFH' ? 'selected' : '' }}>WFH
+                                </option>
+                                <option value="Libur" {{ request('status') == 'Libur' ? 'selected' : '' }}>Libur
+                                </option>
                             </select>
                         </div>
                         <div>
@@ -338,11 +342,16 @@
                                                         'Alpha' => 'bg-[#ec1d1d] text-white',
                                                         'Perjalanan Dinas' => 'bg-purple-600 text-white',
                                                         'Cuti' => 'bg-[#27438D] text-white',
+                                                        'WFH' => 'text-white',
+                                                        'Libur' => 'bg-amber-100 text-amber-800',
+                                                        'Tanggal Merah' => 'bg-rose-100 text-rose-700',
                                                         default => 'bg-gray-200 text-gray-800',
                                                     };
+                                                    $statusStyle = $item->status === 'WFH' ? 'background-color: #0d9488; color: #ffffff;' : '';
                                                 @endphp
                                                 <span
-                                                    class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusClass }}">
+                                                    class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusClass }}"
+                                                    @if ($statusStyle) style="{{ $statusStyle }}" @endif>
                                                     {{ $item->status }}
                                                 </span>
                                                 @if ($item->is_suspicious)

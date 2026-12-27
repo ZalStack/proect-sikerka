@@ -187,7 +187,7 @@
                             <select id="filterStatus" name="status"
                                     class="w-full px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#00a2e9] focus:border-transparent transition">
                                 <option value="">Semua</option>
-                                @foreach (['Hadir', 'Izin', 'Sakit', 'Perjalanan Dinas', 'Cuti', 'Alpha', 'Libur', 'Tanggal Merah'] as $statusOption)
+                                @foreach (['Hadir', 'Izin', 'Sakit', 'Perjalanan Dinas', 'Cuti', 'WFH', 'Alpha', 'Libur', 'Tanggal Merah'] as $statusOption)
                                     <option value="{{ $statusOption }}" @selected($filters['status'] === $statusOption)>{{ $statusOption }}</option>
                                 @endforeach
                             </select>
@@ -257,13 +257,15 @@
                                                 'Alpha'            => 'bg-[#ec1d1d] text-white',
                                                 'Perjalanan Dinas' => 'bg-purple-600 text-white',
                                                 'Cuti'             => 'bg-[#27438D] text-white',
+                                                'WFH'              => 'text-white',
                                                 'Libur'            => 'bg-amber-100 text-amber-800',
                                                 'Tanggal Merah'    => 'bg-rose-100 text-rose-700',
                                                 '-'                => 'bg-gray-100 text-gray-500',
                                                 default            => 'bg-gray-200 text-gray-800',
                                             };
+                                            $statusStyle = $emp['status'] === 'WFH' ? 'background-color: #0d9488; color: #ffffff;' : '';
                                         @endphp
-                                        <span class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusClass }}">{{ $emp['status'] }}</span>
+                                        <span class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusClass }}" @if($statusStyle) style="{{ $statusStyle }}" @endif>{{ $emp['status'] }}</span>
                                     </td>
                                     <td class="px-4 py-3.5 hidden md:table-cell">
                                         @if ($emp['check_in'])
@@ -467,6 +469,8 @@
                             <option value="Sakit">Sakit</option>
                             <option value="Perjalanan Dinas">Perjalanan Dinas</option>
                             <option value="Cuti">Cuti</option>
+                            <option value="WFH">WFH</option>
+                            <option value="Libur">Libur</option>
                             <option value="Alpha">Alpha</option>
                         </select>
                     </div>
@@ -773,9 +777,16 @@ function updateEstimasiJam() {
     }
 }
 
-// Listen for time changes
+// Listen for time changes & status Libur auto-clear
 document.getElementById('vJamMasuk').addEventListener('input', updateEstimasiJam);
 document.getElementById('vJamKeluar').addEventListener('input', updateEstimasiJam);
+document.getElementById('vStatus').addEventListener('change', function () {
+    if (this.value === 'Libur') {
+        document.getElementById('vJamMasuk').value = '';
+        document.getElementById('vJamKeluar').value = '';
+        updateEstimasiJam();
+    }
+});
 
 // ==========================================================
 // SUBMIT VERIFIKASI

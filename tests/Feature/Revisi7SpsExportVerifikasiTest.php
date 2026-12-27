@@ -419,4 +419,80 @@ class Revisi7SpsExportVerifikasiTest extends TestCase
             Carbon::setTestNow();
         }
     }
+
+    public function test_verifikasi_store_supports_libur_and_wfh_and_exports_to_excel(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 12, 15, 10, 0, 0, 'Asia/Jakarta'));
+
+        try {
+            $hr = $this->createKaryawan(['posisi' => 'hr', 'nama_lengkap' => 'HR Manager']);
+            $karyawan = $this->createKaryawan(['nama_lengkap' => 'Dedi Wahyudi']);
+
+            $this->actingAs($hr);
+
+            // 1. Ubah tgl 13 Des menjadi Libur (jam masuk/keluar otomatis dibersihkan)
+            $liburRes = $this->postJson(route('hr.absensi.verifikasi.store'), [
+                'karyawan_id' => $karyawan->id,
+                'tanggal' => '2026-12-13',
+                'jam_masuk' => '08:00',
+                'jam_keluar' => '16:00',
+                'status' => 'Libur',
+                'keterangan' => 'Pindah perjalanan dinas ke tgl 12',
+            ]);
+
+            $liburRes->assertStatus(200)->assertJson([
+                'success' => true,
+                'data' => [
+                    'status' => 'Libur',
+                    'check_in' => '-',
+                    'check_out' => '-',
+                    'total_jam_kerja' => 0,
+                ],
+            ]);
+
+            // 2. Verifikasi tgl 14 Des sebagai WFH (tetap menyimpan jam masuk/keluar)
+            $wfhRes = $this->postJson(route('hr.absensi.verifikasi.store'), [
+                'karyawan_id' => $karyawan->id,
+                'tanggal' => '2026-12-14',
+                'jam_masuk' => '08:00',
+                'jam_keluar' => '16:00',
+                'status' => 'WFH',
+                'keterangan' => 'Rekap soal ITMC dari rumah',
+            ]);
+
+            $wfhRes->assertStatus(200)->assertJson([
+                'success' => true,
+                'data' => [
+                    'status' => 'WFH',
+                    'check_in' => '08:00',
+                    'check_out' => '16:00',
+                    'total_jam_kerja' => 8,
+                ],
+            ]);
+
+            $exportRes = $this->get(route('hr.absensi.export', [
+                'start_date' => '2026-12-13',
+                'end_date' => '2026-12-14',
+                'karyawan_id' => $karyawan->id,
+            ]));
+            $exportRes->assertStatus(200);
+
+            $tmpFile = tempnam(sys_get_temp_dir(), 'absensi_wfh_libur_') . '.xlsx';
+            file_put_contents($tmpFile, $exportRes->streamedContent());
+
+            try {
+                $spreadsheet = IOFactory::load($tmpFile);
+                $rows = $spreadsheet->getActiveSheet()->toArray(null, false, false, false);
+                $flatText = collect($rows)->flatten()->filter()->implode("\n");
+
+                $this->assertStringContainsString('Libur', $flatText);
+                $this->assertStringContainsString('WFH', $flatText);
+                $this->assertStringContainsString('Rekap soal ITMC dari rumah', $flatText);
+            } finally {
+                @unlink($tmpFile);
+            }
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
 }
