@@ -77,32 +77,26 @@
 
                     @if (!empty($isHariLibur))
                         <!-- Keterangan Jobdesk Khusus Hari Libur / Tanggal Merah -->
-                        <div id="holidayKeteranganBox" class="mb-4 rounded-xl border border-amber-300 bg-amber-50/80 p-3.5 sm:p-4">
-                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                                <label for="keteranganJobdesk" class="text-xs sm:text-sm font-bold text-[#161758] flex items-center gap-1.5">
-                                    <span>📝 Keterangan Jobdesk (Hari Libur / Tanggal Merah)</span>
-                                    <span class="text-[#ec1d1d]">*</span>
+                        <div id="holidayKeteranganBox" class="mb-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <label for="keteranganJobdesk" class="text-xs sm:text-sm font-semibold text-[#161758]">
+                                    Keterangan Jobdesk <span class="text-[#ec1d1d]">*</span>
                                 </label>
-                                <span class="inline-flex items-center rounded-full bg-amber-200/80 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
-                                    📅 {{ $keteranganLibur ?: 'Hari Libur' }}
+                                <span class="inline-flex items-center rounded-full bg-slate-200/80 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
+                                    {{ $keteranganLibur ?: 'Hari Libur' }}
                                 </span>
                             </div>
                             <textarea id="keteranganJobdesk" rows="2" maxlength="500"
-                                placeholder="Tuliskan kegiatan / jobdesk yang dikerjakan hari ini (contoh: Pengawasan lomba, mengajar kelas khusus, piket kantor)..."
-                                class="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm text-[#1B1B1B] placeholder:text-slate-400 focus:border-[#27438D] focus:outline-none focus:ring-2 focus:ring-[#00a2e9]/30">{{ $todayAbsensi->keterangan ?? '' }}</textarea>
-                            <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-                                <div class="space-y-0.5">
-                                    <p class="text-xs font-semibold text-[#b45309]">
-                                        ⚠️ Isi keterangan dulu untuk melakukan check-in atau check-out.
-                                    </p>
-                                    <p class="text-[11px] text-amber-900/80">
-                                        Minimal 5 karakter &amp; masih bisa diedit selama masih di hari ini.
-                                    </p>
-                                </div>
+                                placeholder="Contoh: Pengawasan lomba, mengajar kelas khusus, piket kantor..."
+                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#1B1B1B] placeholder:text-slate-400 focus:border-[#27438D] focus:outline-none focus:ring-2 focus:ring-[#00a2e9]/20">{{ $todayAbsensi->keterangan ?? '' }}</textarea>
+                            <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                                <p class="text-xs text-slate-500">
+                                    Isi keterangan dulu untuk melakukan check-in atau check-out.
+                                </p>
                                 <div id="btnSaveKeteranganWrapper" class="{{ $todayAbsensi && $todayAbsensi->check_in ? '' : 'hidden' }}">
                                     <button type="button" id="btnSaveKeterangan" onclick="saveHolidayKeterangan()"
-                                        class="inline-flex items-center gap-1.5 rounded-lg bg-[#27438D] hover:bg-[#161758] text-white px-3.5 py-1.5 text-xs font-semibold transition-colors duration-200 disabled:opacity-50 cursor-pointer">
-                                        💾 Simpan Perubahan Keterangan
+                                        class="inline-flex items-center gap-1 rounded-lg bg-[#27438D] hover:bg-[#161758] text-white px-3 py-1.5 text-xs font-medium transition-colors duration-200 disabled:opacity-50 cursor-pointer">
+                                        Simpan Perubahan
                                     </button>
                                 </div>
                             </div>
@@ -1071,7 +1065,7 @@
                 .finally(() => {
                     if (btnSave) {
                         btnSave.disabled = false;
-                        btnSave.textContent = '💾 Simpan Perubahan Keterangan';
+                        btnSave.textContent = 'Simpan Perubahan';
                     }
                 });
         }
@@ -1112,7 +1106,12 @@
                 btnCheckIn.textContent = '✅ Check-in';
                 btnCheckOut.textContent = '🔴 Check-out';
             } else {
-                btnCheckIn.disabled = false;
+                const isHariLiburToday = {{ !empty($isHariLibur) ? 'true' : 'false' }};
+                const keteranganEl = document.getElementById('keteranganJobdesk');
+                const keteranganOk = !isHariLiburToday || (keteranganEl && keteranganEl.value.trim().length >= 5);
+
+                btnCheckIn.disabled = !keteranganOk;
+                btnCheckIn.title = keteranganOk ? '' : 'Isi keterangan dulu untuk melakukan check-in atau check-out';
                 btnCheckOut.disabled = true;
                 btnCheckIn.textContent = '🟢 Check-in';
                 btnCheckOut.textContent = '🔴 Check-out';
@@ -1200,6 +1199,11 @@
         document.addEventListener('DOMContentLoaded', function() {
             fetchServerTime();
             loadStatus();
+
+            const ketInput = document.getElementById('keteranganJobdesk');
+            if (ketInput) {
+                ketInput.addEventListener('input', updateButtons);
+            }
 
             setTimeout(getLocation, 500);
         });
