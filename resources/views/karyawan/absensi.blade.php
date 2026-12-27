@@ -105,11 +105,16 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <button id="btnCheckIn" onclick="handleCheckIn()"
-                            class="bg-[#2E7D3E] text-white px-6 py-4 rounded-lg hover:bg-[#009a4b] transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-lg font-semibold">🟢
-                            Check-in</button>
+                            class="inline-flex items-center justify-center gap-2 bg-[#2E7D3E] text-white px-6 py-4 rounded-lg hover:bg-[#009a4b] transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-lg font-semibold">
+                            <span class="w-4 h-4 rounded-full bg-[#4ade80] border border-white/70 shrink-0"></span>
+                            <span>Check-in</span>
+                        </button>
                         <button id="btnCheckOut" onclick="handleCheckOut()"
-                            class="bg-[#ec1d1d] text-white px-6 py-4 rounded-lg hover:bg-red-700 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-lg font-semibold"
-                            disabled>🔴 Check-out</button>
+                            class="inline-flex items-center justify-center gap-2 bg-[#ec1d1d] text-white px-6 py-4 rounded-lg hover:bg-red-700 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-lg font-semibold"
+                            disabled>
+                            <span class="w-4 h-4 rounded-full bg-[#ff6b6b] border border-white/70 shrink-0"></span>
+                            <span>Check-out</span>
+                        </button>
                     </div>
                     <div class="mt-4 text-sm text-[#1B1B1B] bg-[#F5F5F5] p-3 rounded-lg">
                         <p class="font-semibold">ℹ️ Informasi:</p>
@@ -1098,13 +1103,13 @@
             if (checkInText !== '-' && checkInText !== 'null' && checkOutText !== '-' && checkOutText !== 'null') {
                 btnCheckIn.disabled = true;
                 btnCheckOut.disabled = true;
-                btnCheckIn.textContent = '✅ Selesai';
-                btnCheckOut.textContent = '✅ Selesai';
+                btnCheckIn.innerHTML = '<span>✅ Selesai</span>';
+                btnCheckOut.innerHTML = '<span>✅ Selesai</span>';
             } else if (checkInText !== '-' && checkInText !== 'null' && (checkOutText === '-' || checkOutText === 'null')) {
                 btnCheckIn.disabled = true;
                 btnCheckOut.disabled = false;
-                btnCheckIn.textContent = '✅ Check-in';
-                btnCheckOut.textContent = '🔴 Check-out';
+                btnCheckIn.innerHTML = '<span>✅ Check-in</span>';
+                btnCheckOut.innerHTML = '<span class="w-4 h-4 rounded-full bg-[#ff6b6b] border border-white/70 shrink-0"></span><span>Check-out</span>';
             } else {
                 const isHariLiburToday = {{ !empty($isHariLibur) ? 'true' : 'false' }};
                 const keteranganEl = document.getElementById('keteranganJobdesk');
@@ -1113,8 +1118,8 @@
                 btnCheckIn.disabled = !keteranganOk;
                 btnCheckIn.title = keteranganOk ? '' : 'Isi keterangan dulu untuk melakukan check-in atau check-out';
                 btnCheckOut.disabled = true;
-                btnCheckIn.textContent = '🟢 Check-in';
-                btnCheckOut.textContent = '🔴 Check-out';
+                btnCheckIn.innerHTML = '<span class="w-4 h-4 rounded-full bg-[#4ade80] border border-white/70 shrink-0"></span><span>Check-in</span>';
+                btnCheckOut.innerHTML = '<span class="w-4 h-4 rounded-full bg-[#ff6b6b] border border-white/70 shrink-0"></span><span>Check-out</span>';
             }
         }
 
