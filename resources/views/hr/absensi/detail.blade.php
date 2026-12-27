@@ -364,11 +364,28 @@
                     <!-- Form Update Status -->
                     <div class="mt-6 pt-6 border-t border-gray-200">
                         <h3 class="text-base sm:text-lg font-semibold text-[#161758] mb-4">Update Status</h3>
+                        <style>
+                            .detail-update-form {
+                                display: flex;
+                                flex-direction: column;
+                                gap: 0.875rem;
+                            }
+                            @media (min-width: 768px) {
+                                .detail-update-form {
+                                    flex-direction: row;
+                                    align-items: flex-start;
+                                    gap: 1rem;
+                                }
+                                .detail-update-status { flex: 0 0 190px; }
+                                .detail-update-ket    { flex: 1 1 0%; min-width: 0; }
+                                .detail-update-btn    { flex: 0 0 auto; padding-top: 1.65rem; }
+                            }
+                        </style>
                         <form action="{{ route('hr.absensi.update-status', $absensi->id) }}" method="POST"
-                            class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-start">
+                            class="detail-update-form">
                             @csrf
                             @method('PUT')
-                            <div class="lg:col-span-3">
+                            <div class="detail-update-status">
                                 <label class="block text-xs sm:text-sm font-medium text-[#1B1B1B] mb-1">Status</label>
                                 <select name="status" required
                                     class="w-full px-3 sm:px-4 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00a2e9]">
@@ -387,14 +404,14 @@
                                     </option>
                                 </select>
                             </div>
-                            <div class="lg:col-span-7">
+                            <div class="detail-update-ket">
                                 <label class="block text-xs sm:text-sm font-medium text-[#1B1B1B] mb-1">Keterangan</label>
                                 <textarea name="keterangan" rows="3"
                                     class="w-full px-3 sm:px-4 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00a2e9]">{{ $absensi->keterangan }}</textarea>
                             </div>
-                            <div class="lg:col-span-2 lg:pt-6">
+                            <div class="detail-update-btn">
                                 <button type="submit"
-                                    class="w-full bg-[#27438D] text-white px-4 sm:px-6 py-2 rounded-lg hover:bg-[#161758] transition-colors duration-200 text-sm sm:text-base font-medium">
+                                    class="w-full md:w-auto bg-[#27438D] text-white px-6 py-2 rounded-lg hover:bg-[#161758] transition-colors duration-200 text-sm sm:text-base font-medium">
                                     Update
                                 </button>
                             </div>

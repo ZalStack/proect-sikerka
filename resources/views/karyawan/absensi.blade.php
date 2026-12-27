@@ -109,8 +109,8 @@
                                 </p>
                                 <div id="btnSaveKeteranganWrapper" class="{{ $hasCheckedInLibur ? '' : 'hidden' }} flex items-center gap-2">
                                     <button type="button" id="btnEditKeterangan" onclick="enterEditKeterangan()"
-                                        class="{{ $hasSavedKeterangan ? '' : 'hidden' }} inline-flex items-center gap-1 rounded-lg bg-slate-700 hover:bg-slate-800 text-white px-3 py-1.5 text-xs font-medium transition-colors duration-200 cursor-pointer">
-                                        ✏️ Edit
+                                        class="{{ $hasSavedKeterangan ? '' : 'hidden' }} inline-flex items-center gap-1 rounded-lg bg-[#27438D] hover:bg-[#161758] text-white px-3 py-1.5 text-xs font-medium transition-colors duration-200 cursor-pointer">
+                                        Edit
                                     </button>
                                     <button type="button" id="btnCancelEditKeterangan" onclick="cancelEditKeterangan()"
                                         class="hidden inline-flex items-center gap-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 text-xs font-medium transition-colors duration-200 cursor-pointer">
