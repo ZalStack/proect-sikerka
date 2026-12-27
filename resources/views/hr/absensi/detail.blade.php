@@ -387,12 +387,12 @@
                                     </option>
                                 </select>
                             </div>
-                            <div>
+                            <div class="sm:col-span-2 lg:col-span-2">
                                 <label class="block text-xs sm:text-sm font-medium text-[#1B1B1B] mb-1">Keterangan</label>
-                                <input type="text" name="keterangan" value="{{ $absensi->keterangan }}"
-                                    class="w-full px-3 sm:px-4 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00a2e9]">
+                                <textarea name="keterangan" rows="3"
+                                    class="w-full px-3 sm:px-4 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00a2e9]">{{ $absensi->keterangan }}</textarea>
                             </div>
-                            <div class="flex items-end">
+                            <div class="sm:col-span-2 lg:col-span-3 flex justify-start">
                                 <button type="submit"
                                     class="w-full sm:w-auto bg-[#27438D] text-white px-4 sm:px-6 py-2 rounded-lg hover:bg-[#161758] transition-colors duration-200 text-sm sm:text-base">
                                     Update
