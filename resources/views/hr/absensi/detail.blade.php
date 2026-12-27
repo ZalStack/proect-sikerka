@@ -365,10 +365,10 @@
                     <div class="mt-6 pt-6 border-t border-gray-200">
                         <h3 class="text-base sm:text-lg font-semibold text-[#161758] mb-4">Update Status</h3>
                         <form action="{{ route('hr.absensi.update-status', $absensi->id) }}" method="POST"
-                            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                            class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-start">
                             @csrf
                             @method('PUT')
-                            <div>
+                            <div class="lg:col-span-3">
                                 <label class="block text-xs sm:text-sm font-medium text-[#1B1B1B] mb-1">Status</label>
                                 <select name="status" required
                                     class="w-full px-3 sm:px-4 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00a2e9]">
@@ -387,14 +387,14 @@
                                     </option>
                                 </select>
                             </div>
-                            <div class="sm:col-span-2 lg:col-span-2">
+                            <div class="lg:col-span-7">
                                 <label class="block text-xs sm:text-sm font-medium text-[#1B1B1B] mb-1">Keterangan</label>
                                 <textarea name="keterangan" rows="3"
                                     class="w-full px-3 sm:px-4 py-2 text-sm sm:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00a2e9]">{{ $absensi->keterangan }}</textarea>
                             </div>
-                            <div class="sm:col-span-2 lg:col-span-3 flex justify-start">
+                            <div class="lg:col-span-2 lg:pt-6">
                                 <button type="submit"
-                                    class="w-full sm:w-auto bg-[#27438D] text-white px-4 sm:px-6 py-2 rounded-lg hover:bg-[#161758] transition-colors duration-200 text-sm sm:text-base">
+                                    class="w-full bg-[#27438D] text-white px-4 sm:px-6 py-2 rounded-lg hover:bg-[#161758] transition-colors duration-200 text-sm sm:text-base font-medium">
                                     Update
                                 </button>
                             </div>

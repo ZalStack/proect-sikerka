@@ -76,27 +76,49 @@
                     <h2 class="text-lg font-semibold text-[#161758] mb-4">Absensi Hari Ini</h2>
 
                     @if (!empty($isHariLibur))
+                        @php
+                            $hasCheckedInLibur = (bool) ($todayAbsensi && $todayAbsensi->check_in);
+                            $hasSavedKeterangan = $hasCheckedInLibur && trim((string) ($todayAbsensi->keterangan ?? '')) !== '';
+                        @endphp
                         <!-- Keterangan Jobdesk Khusus Hari Libur / Tanggal Merah -->
                         <div id="holidayKeteranganBox" class="mb-4 rounded-xl border-2 border-slate-300 bg-slate-50/80 p-3.5 sm:p-4">
                             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-2 mb-2">
-                                <label for="keteranganJobdesk" class="text-xs sm:text-sm font-semibold text-[#161758]">
-                                    Keterangan Jobdesk <span class="text-[#ec1d1d]">*</span>
-                                </label>
+                                <div class="flex items-center gap-2">
+                                    <label for="keteranganJobdesk" class="text-xs sm:text-sm font-semibold text-[#161758]">
+                                        Keterangan Jobdesk <span class="text-[#ec1d1d]">*</span>
+                                    </label>
+                                    <span id="keteranganSavedBadge" class="{{ $hasSavedKeterangan ? '' : 'hidden' }} inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-[#2E7D3E]">
+                                        ✓ Tersimpan
+                                    </span>
+                                </div>
                                 <span class="text-[11px] font-medium text-slate-500">
                                     {{ $keteranganLibur ?: 'Hari Libur' }}
                                 </span>
                             </div>
                             <textarea id="keteranganJobdesk" rows="3" maxlength="500"
+                                {{ $hasSavedKeterangan ? 'readonly' : '' }}
                                 placeholder="Contoh: Pengawasan lomba, mengajar kelas khusus, piket kantor..."
-                                class="w-full rounded-lg border-2 border-slate-300 bg-white px-3 py-2 text-sm text-[#1B1B1B] placeholder:text-slate-400 focus:border-[#27438D] focus:outline-none focus:ring-2 focus:ring-[#00a2e9]/20">{{ $todayAbsensi->keterangan ?? '' }}</textarea>
+                                class="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm text-[#1B1B1B] placeholder:text-slate-400 focus:border-[#27438D] focus:outline-none focus:ring-2 focus:ring-[#00a2e9]/20 {{ $hasSavedKeterangan ? 'bg-slate-100 text-slate-700 cursor-default' : 'bg-white' }}">{{ $todayAbsensi->keterangan ?? '' }}</textarea>
                             <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2">
-                                <p class="text-xs text-slate-600">
-                                    Isi keterangan dulu untuk melakukan check-in atau check-out.
+                                <p id="keteranganHelperText" class="text-xs text-slate-600">
+                                    @if ($hasSavedKeterangan)
+                                        Keterangan sudah tersimpan. Klik Edit jika ingin mengubah (berlaku hari ini).
+                                    @else
+                                        Isi keterangan dulu untuk melakukan check-in atau check-out.
+                                    @endif
                                 </p>
-                                <div id="btnSaveKeteranganWrapper" class="{{ $todayAbsensi && $todayAbsensi->check_in ? '' : 'hidden' }}">
+                                <div id="btnSaveKeteranganWrapper" class="{{ $hasCheckedInLibur ? '' : 'hidden' }} flex items-center gap-2">
+                                    <button type="button" id="btnEditKeterangan" onclick="enterEditKeterangan()"
+                                        class="{{ $hasSavedKeterangan ? '' : 'hidden' }} inline-flex items-center gap-1 rounded-lg bg-slate-700 hover:bg-slate-800 text-white px-3 py-1.5 text-xs font-medium transition-colors duration-200 cursor-pointer">
+                                        ✏️ Edit
+                                    </button>
+                                    <button type="button" id="btnCancelEditKeterangan" onclick="cancelEditKeterangan()"
+                                        class="hidden inline-flex items-center gap-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 text-xs font-medium transition-colors duration-200 cursor-pointer">
+                                        Batal
+                                    </button>
                                     <button type="button" id="btnSaveKeterangan" onclick="saveHolidayKeterangan()"
-                                        class="inline-flex items-center gap-1 rounded-lg bg-[#27438D] hover:bg-[#161758] text-white px-3 py-1.5 text-xs font-medium transition-colors duration-200 disabled:opacity-50 cursor-pointer">
-                                        Simpan Perubahan
+                                        class="{{ $hasSavedKeterangan ? 'hidden' : '' }} inline-flex items-center gap-1 rounded-lg bg-[#27438D] hover:bg-[#161758] text-white px-3 py-1.5 text-xs font-medium transition-colors duration-200 disabled:opacity-50 cursor-pointer">
+                                        Simpan
                                     </button>
                                 </div>
                             </div>
@@ -989,6 +1011,57 @@
         }
 
         let hasCheckedInToday = {{ $todayAbsensi && $todayAbsensi->check_in ? 'true' : 'false' }};
+        let isEditingKeterangan = false;
+        let lastSavedKeterangan = @json($todayAbsensi->keterangan ?? '');
+
+        function setKeteranganMode(savedMode) {
+            const ketEl = document.getElementById('keteranganJobdesk');
+            const badgeEl = document.getElementById('keteranganSavedBadge');
+            const helperEl = document.getElementById('keteranganHelperText');
+            const btnEdit = document.getElementById('btnEditKeterangan');
+            const btnCancel = document.getElementById('btnCancelEditKeterangan');
+            const btnSave = document.getElementById('btnSaveKeterangan');
+            if (!ketEl) return;
+
+            if (savedMode) {
+                isEditingKeterangan = false;
+                ketEl.readOnly = true;
+                ketEl.classList.remove('bg-white');
+                ketEl.classList.add('bg-slate-100', 'text-slate-700', 'cursor-default');
+                if (badgeEl) badgeEl.classList.remove('hidden');
+                if (helperEl) helperEl.textContent = 'Keterangan sudah tersimpan. Klik Edit jika ingin mengubah (berlaku hari ini).';
+                if (btnEdit) btnEdit.classList.remove('hidden');
+                if (btnCancel) btnCancel.classList.add('hidden');
+                if (btnSave) btnSave.classList.add('hidden');
+            } else {
+                isEditingKeterangan = true;
+                ketEl.readOnly = false;
+                ketEl.classList.remove('bg-slate-100', 'text-slate-700', 'cursor-default');
+                ketEl.classList.add('bg-white');
+                if (badgeEl) badgeEl.classList.add('hidden');
+                if (helperEl) helperEl.textContent = 'Ubah keterangan jobdesk, lalu klik Simpan.';
+                if (btnEdit) btnEdit.classList.add('hidden');
+                if (btnCancel && lastSavedKeterangan.trim() !== '') btnCancel.classList.remove('hidden');
+                if (btnSave) btnSave.classList.remove('hidden');
+            }
+        }
+
+        function enterEditKeterangan() {
+            setKeteranganMode(false);
+            const ketEl = document.getElementById('keteranganJobdesk');
+            if (ketEl) {
+                ketEl.focus();
+                ketEl.setSelectionRange(ketEl.value.length, ketEl.value.length);
+            }
+        }
+
+        function cancelEditKeterangan() {
+            const ketEl = document.getElementById('keteranganJobdesk');
+            if (ketEl) {
+                ketEl.value = lastSavedKeterangan;
+            }
+            setKeteranganMode(true);
+        }
 
         function saveHolidayKeterangan() {
             const keteranganEl = document.getElementById('keteranganJobdesk');
@@ -1039,15 +1112,20 @@
                 })))
                 .then(({ data }) => {
                     if (data.success) {
+                        const savedText = data.data?.keterangan || keteranganVal;
+                        lastSavedKeterangan = savedText;
+                        keteranganEl.value = savedText;
+                        setKeteranganMode(true);
+
                         const statusKetEl = document.getElementById('keteranganStatusText');
                         if (statusKetEl) {
-                            statusKetEl.textContent = data.data?.keterangan || keteranganVal;
+                            statusKetEl.textContent = savedText;
                         }
                         Swal.fire({
                             icon: 'success',
                             title: 'Keterangan Tersimpan',
-                            text: data.message || 'Keterangan jobdesk hari libur berhasil diperbarui.',
-                            timer: 2500,
+                            text: data.message || 'Keterangan jobdesk hari libur berhasil disimpan.',
+                            timer: 2200,
                             confirmButtonColor: '#2E7D3E'
                         });
                     } else {
@@ -1070,7 +1148,7 @@
                 .finally(() => {
                     if (btnSave) {
                         btnSave.disabled = false;
-                        btnSave.textContent = 'Simpan Perubahan';
+                        btnSave.textContent = 'Simpan';
                     }
                 });
         }
@@ -1158,13 +1236,18 @@
                             statusKetEl.textContent = d.keterangan && d.keterangan.trim() !== '' ? d.keterangan : '-';
                         }
                         const inputKetEl = document.getElementById('keteranganJobdesk');
-                        if (inputKetEl && document.activeElement !== inputKetEl && d.keterangan) {
+                        if (inputKetEl && !isEditingKeterangan && document.activeElement !== inputKetEl && d.keterangan) {
                             inputKetEl.value = d.keterangan;
+                            lastSavedKeterangan = d.keterangan;
                         }
                         const saveKetWrap = document.getElementById('btnSaveKeteranganWrapper');
                         if (saveKetWrap) {
                             if (d.check_in && d.check_in !== '-' && d.check_in !== 'null') {
+                                hasCheckedInToday = true;
                                 saveKetWrap.classList.remove('hidden');
+                                if (!isEditingKeterangan && d.keterangan && d.keterangan.trim() !== '') {
+                                    setKeteranganMode(true);
+                                }
                             } else {
                                 saveKetWrap.classList.add('hidden');
                             }
