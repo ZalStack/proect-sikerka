@@ -354,4 +354,69 @@ class Revisi7SpsExportVerifikasiTest extends TestCase
             Carbon::setTestNow();
         }
     }
+
+    public function test_holiday_keterangan_requires_checkin_first_and_hidden_on_workdays(): void
+    {
+        // Kondisi 1: Hari Libur (Minggu, 27 Des 2026)
+        Carbon::setTestNow(Carbon::create(2026, 12, 27, 8, 30, 0, 'Asia/Jakarta'));
+
+        try {
+            $karyawan = $this->createKaryawan(['nama_lengkap' => 'Budi Libur']);
+            $this->actingAs($karyawan);
+
+            $pageRes = $this->get(route('karyawan.absensi'));
+            $pageRes->assertStatus(200);
+            $pageRes->assertSee('holidayKeteranganBox', false);
+            $pageRes->assertSee('Isi keterangan dulu untuk melakukan check-in atau check-out.');
+
+            // Check-in di hari libur tanpa keterangan wajib ditolak (422)
+            $checkinWithoutKet = $this->postJson(route('karyawan.absensi.checkin'), [
+                'latitude' => -6.586887,
+                'longitude' => 106.758900,
+                'accuracy' => 10,
+            ]);
+            $checkinWithoutKet->assertStatus(422)->assertJsonValidationErrors(['keterangan']);
+
+            // Sebelum Check-in, simpan perubahan keterangan juga ditolak (422)
+            $beforeRes = $this->postJson(route('karyawan.absensi.keterangan'), [
+                'keterangan' => 'Pengawasan Lomba ITMC',
+            ]);
+            $beforeRes->assertStatus(422)->assertJson(['code' => 'NOT_CHECKED_IN']);
+
+            // Simulasikan sudah Check-in, lalu simpan & edit keterangan berhasil (200)
+            Absensi::create([
+                'karyawan_id' => $karyawan->id,
+                'tanggal' => '2026-12-27',
+                'check_in' => '08:30:00',
+                'status' => 'Hadir',
+            ]);
+
+            $afterRes = $this->postJson(route('karyawan.absensi.keterangan'), [
+                'keterangan' => 'Pengawasan Lomba ITMC',
+            ]);
+            $afterRes->assertStatus(200)->assertJson([
+                'success' => true,
+                'data' => ['keterangan' => 'Pengawasan Lomba ITMC'],
+            ]);
+
+            $this->assertDatabaseHas('absensis', [
+                'karyawan_id' => $karyawan->id,
+                'keterangan' => 'Pengawasan Lomba ITMC',
+            ]);
+
+            // Kondisi 2: Hari Kerja Biasa (Selasa, 29 Des 2026)
+            Carbon::setTestNow(Carbon::create(2026, 12, 29, 8, 30, 0, 'Asia/Jakarta'));
+
+            $workdayPage = $this->get(route('karyawan.absensi'));
+            $workdayPage->assertStatus(200);
+            $workdayPage->assertDontSee('id="holidayKeteranganBox"', false);
+
+            $workdayPost = $this->postJson(route('karyawan.absensi.keterangan'), [
+                'keterangan' => 'Percobaan hari kerja',
+            ]);
+            $workdayPost->assertStatus(403)->assertJson(['code' => 'NOT_HOLIDAY']);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
 }

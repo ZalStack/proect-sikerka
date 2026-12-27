@@ -91,9 +91,14 @@
                                 placeholder="Tuliskan kegiatan / jobdesk yang dikerjakan hari ini (contoh: Pengawasan lomba, mengajar kelas khusus, piket kantor)..."
                                 class="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm text-[#1B1B1B] placeholder:text-slate-400 focus:border-[#27438D] focus:outline-none focus:ring-2 focus:ring-[#00a2e9]/30">{{ $todayAbsensi->keterangan ?? '' }}</textarea>
                             <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-                                <p class="text-[11px] text-amber-900/90">
-                                    Wajib diisi saat Check-in (min. 5 karakter) &amp; masih bisa diedit selama masih di hari ini.
-                                </p>
+                                <div class="space-y-0.5">
+                                    <p class="text-xs font-semibold text-[#b45309]">
+                                        ⚠️ Isi keterangan dulu untuk melakukan check-in atau check-out.
+                                    </p>
+                                    <p class="text-[11px] text-amber-900/80">
+                                        Minimal 5 karakter &amp; masih bisa diedit selama masih di hari ini.
+                                    </p>
+                                </div>
                                 <div id="btnSaveKeteranganWrapper" class="{{ $todayAbsensi && $todayAbsensi->check_in ? '' : 'hidden' }}">
                                     <button type="button" id="btnSaveKeterangan" onclick="saveHolidayKeterangan()"
                                         class="inline-flex items-center gap-1.5 rounded-lg bg-[#27438D] hover:bg-[#161758] text-white px-3.5 py-1.5 text-xs font-semibold transition-colors duration-200 disabled:opacity-50 cursor-pointer">
@@ -857,7 +862,7 @@
                 Swal.fire({
                     icon: 'warning',
                     title: 'Keterangan Jobdesk Wajib Diisi',
-                    text: 'Hari ini adalah hari libur / tanggal merah. Mohon isi keterangan jobdesk minimal 5 karakter sebelum Check-in.',
+                    text: 'Isi keterangan dulu untuk melakukan check-in atau check-out (minimal 5 karakter).',
                     confirmButtonColor: '#27438D'
                 });
                 if (keteranganEl) keteranganEl.focus();
@@ -901,6 +906,9 @@
                     data
                 }) => {
                     if (data.success) {
+                        if (action === 'checkin') {
+                            hasCheckedInToday = true;
+                        }
                         if (data.data && data.data.server_timestamp_ms) {
                             syncServerTime(data.data.server_timestamp_ms);
                         }
@@ -981,10 +989,22 @@
             performAbsensi('checkout');
         }
 
+        let hasCheckedInToday = {{ $todayAbsensi && $todayAbsensi->check_in ? 'true' : 'false' }};
+
         function saveHolidayKeterangan() {
             const keteranganEl = document.getElementById('keteranganJobdesk');
             const btnSave = document.getElementById('btnSaveKeterangan');
             if (!keteranganEl) return;
+
+            if (!hasCheckedInToday) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Harus Check-in Terlebih Dahulu',
+                    text: 'Silakan lakukan Check-in terlebih dahulu sebelum mengisi dan menyimpan keterangan jobdesk.',
+                    confirmButtonColor: '#27438D'
+                });
+                return;
+            }
 
             const keteranganVal = keteranganEl.value.trim();
             if (keteranganVal.length < 5) {
