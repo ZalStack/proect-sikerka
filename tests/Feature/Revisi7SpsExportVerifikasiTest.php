@@ -296,7 +296,7 @@ class Revisi7SpsExportVerifikasiTest extends TestCase
                 @unlink($tmpFile);
             }
 
-            // Jika HR mengosongkan keterangan, database harus menyimpan null (benar-benar kosong)
+            // Jika HR mengosongkan keterangan saat verifikasi manual, otomatis diisi 'Verifikasi manual'
             $clearResponse = $this->postJson(route('hr.absensi.verifikasi.store'), [
                 'karyawan_id' => $karyawan->id,
                 'tanggal' => '2026-12-20',
@@ -309,13 +309,13 @@ class Revisi7SpsExportVerifikasiTest extends TestCase
             $clearResponse->assertStatus(200)->assertJson([
                 'success' => true,
                 'data' => [
-                    'keterangan' => '',
+                    'keterangan' => 'Verifikasi manual',
                 ],
             ]);
 
             $this->assertDatabaseHas('absensis', [
                 'karyawan_id' => $karyawan->id,
-                'keterangan' => null,
+                'keterangan' => 'Verifikasi manual',
             ]);
         } finally {
             Carbon::setTestNow();
