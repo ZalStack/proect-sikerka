@@ -78,11 +78,11 @@
                     @if (!empty($isHariLibur))
                         <!-- Keterangan Jobdesk Khusus Hari Libur / Tanggal Merah -->
                         <div id="holidayKeteranganBox" class="mb-4 rounded-xl border-2 border-slate-300 bg-slate-50/80 p-3.5 sm:p-4">
-                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 mb-2.5">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-2 mb-2">
                                 <label for="keteranganJobdesk" class="text-xs sm:text-sm font-semibold text-[#161758]">
                                     Keterangan Jobdesk <span class="text-[#ec1d1d]">*</span>
                                 </label>
-                                <span class="inline-flex items-center self-start sm:self-auto rounded-full bg-slate-200/90 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
+                                <span class="text-[11px] font-medium text-slate-500">
                                     {{ $keteranganLibur ?: 'Hari Libur' }}
                                 </span>
                             </div>
