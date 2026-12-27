@@ -82,17 +82,17 @@
                         @endphp
                         <!-- Keterangan Jobdesk Khusus Hari Libur / Tanggal Merah -->
                         <div id="holidayKeteranganBox" class="mb-4 rounded-xl border-2 border-slate-300 bg-slate-50/80 p-3.5 sm:p-4">
-                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-2 mb-2">
-                                <div class="flex items-center gap-2">
+                            <div class="flex items-start justify-between gap-2 mb-2">
+                                <div class="flex flex-col gap-0.5">
                                     <label for="keteranganJobdesk" class="text-xs sm:text-sm font-semibold text-[#161758]">
                                         Keterangan Jobdesk <span class="text-[#ec1d1d]">*</span>
                                     </label>
-                                    <span id="keteranganSavedBadge" class="{{ $hasSavedKeterangan ? '' : 'hidden' }} inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-[#2E7D3E]">
-                                        ✓ Tersimpan
+                                    <span class="text-[11px] font-medium text-slate-500">
+                                        {{ $keteranganLibur ?: 'Hari Libur' }}
                                     </span>
                                 </div>
-                                <span class="text-[11px] font-medium text-slate-500">
-                                    {{ $keteranganLibur ?: 'Hari Libur' }}
+                                <span id="keteranganSavedBadge" class="{{ $hasSavedKeterangan ? '' : 'hidden' }} inline-flex items-center shrink-0 rounded-lg bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-[#2E7D3E] border border-emerald-200">
+                                    ✓ Tersimpan
                                 </span>
                             </div>
                             <textarea id="keteranganJobdesk" rows="3" maxlength="500"
