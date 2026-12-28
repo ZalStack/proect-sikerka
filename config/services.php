@@ -46,4 +46,10 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+
+    'pamer_suku' => [
+        'base_url' => env('PAMERSUKU_API_URL', 'https://pamersuku.read1kpmseikhlasnya.com/api/external'),
+        'site_url' => env('PAMERSUKU_SITE_URL', 'https://pamersuku.read1kpmseikhlasnya.com'),
+        'key' => env('PAMERSUKU_API_KEY'),
+    ],
 ];

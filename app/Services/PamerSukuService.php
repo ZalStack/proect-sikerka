@@ -3,6 +3,7 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -28,6 +29,14 @@ class PamerSukuService
         );
     }
 
+    /** Permintaan ke pamersuku, membawa kunci bila sudah dipasang di .env. */
+    private function http(int $timeout): PendingRequest
+    {
+        $key = (string) config('services.pamer_suku.key');
+
+        return Http::timeout($timeout)->withHeaders($key === '' ? [] : ['X-Api-Key' => $key]);
+    }
+
     /**
      * GET /volumes
      */
@@ -35,7 +44,7 @@ class PamerSukuService
     {
         return Cache::remember('pamer_suku_volumes', now()->addMinutes(15), function () {
             try {
-                $response = Http::timeout(10)->get("{$this->baseUrl}/volumes");
+                $response = $this->http(10)->get("{$this->baseUrl}/volumes");
 
                 if ($response->failed()) {
                     Log::warning('PamerSuku: gagal fetch volumes', ['status' => $response->status()]);
@@ -76,7 +85,7 @@ class PamerSukuService
     {
         return Cache::remember("pamer_suku_leaderboard_{$board}_{$volumeId}", now()->addMinutes(15), function () use ($board, $volumeId) {
             try {
-                $response = Http::timeout(15)->get("{$this->baseUrl}/leaderboard/{$board}", [
+                $response = $this->http(15)->get("{$this->baseUrl}/leaderboard/{$board}", [
                     'volume_id' => $volumeId,
                 ]);
 
@@ -105,9 +114,9 @@ class PamerSukuService
      */
     public function getKepalaSukuHistory(string $board = 'global'): array
     {
-        return Cache::remember("pamer_suku_kepala_suku_{$board}", now()->addMinutes(15), function () use ($board) {
+        return Cache::remember("pamer_suku_kepala_suku_{$board}", now()->addMinutes(1), function () use ($board) {
             try {
-                $response = Http::timeout(10)->get("{$this->baseUrl}/kepala-suku", [
+                $response = $this->http(10)->get("{$this->baseUrl}/kepala-suku", [
                     'board' => $board,
                 ]);
 
@@ -159,7 +168,7 @@ class PamerSukuService
     public function search(string $query, string $type = 'all'): array
     {
         try {
-            $response = Http::timeout(10)->get("{$this->baseUrl}/leaderboard/search", [
+            $response = $this->http(10)->get("{$this->baseUrl}/leaderboard/search", [
                 'q' => $query,
                 'type' => $type,
             ]);
