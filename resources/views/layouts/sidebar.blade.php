@@ -483,7 +483,7 @@
                     </div>
 
                     <!-- Kepala Suku -->
-                    <a href="https://pamersuku.read1kpmseikhlasnya.com/login"
+                    <a href="https://pamersuku.read1kpmseikhlasnya.com/"
                         class="{{ $menuBase }} {{ $menuIdle }}">
                         <span class="{{ $iconChip }} bg-white/10 group-hover:bg-white/20">
                             <i class="fa-solid fa-people-group text-sm"></i>
@@ -601,7 +601,7 @@
                     </div>
 
                     <!-- Kepala Suku -->
-                    <a href="https://pamersuku.read1kpmseikhlasnya.com/game"
+                    <a href="https://pamersuku.read1kpmseikhlasnya.com/"
                         class="{{ $menuBase }} {{ $menuIdle }}">
                         <span class="{{ $iconChip }} bg-white/10 group-hover:bg-white/20">
                             <i class="fa-solid fa-people-group text-sm"></i>
