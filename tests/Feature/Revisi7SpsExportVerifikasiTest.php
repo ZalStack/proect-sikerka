@@ -562,18 +562,17 @@ class Revisi7SpsExportVerifikasiTest extends TestCase
             ->assertStatus(403);
 
         // Root Super Admin (virtual) bisa mengakses & menjalankan reset manual
-        $virtualRoot = new \App\Auth\VirtualSuperAdminUser([
-            'email' => 'root@sikekar.local',
-            'nama_lengkap' => 'Root Super Admin',
-        ]);
+        $this->post(route('logout'));
+        $this->post(route('superadmin.login.store'), [
+            'email' => config('auth.root_superadmin.email'),
+            'password' => config('auth.root_superadmin.password'),
+        ])->assertRedirect(route('superadmin.dashboard'));
 
-        $this->actingAs($virtualRoot)
-            ->get(route('superadmin.secret.cuti-reset'))
+        $this->get(route('superadmin.secret.cuti-reset'))
             ->assertStatus(200)
             ->assertSee('Monitoring &amp; Reset Cuti Tahunan', false);
 
-        $this->actingAs($virtualRoot)
-            ->post(route('superadmin.secret.cuti-reset.run'), ['year' => 2027])
+        $this->post(route('superadmin.secret.cuti-reset.run'), ['year' => 2027])
             ->assertRedirect(route('superadmin.secret.cuti-reset', ['year' => 2027]));
     }
 }
