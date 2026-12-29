@@ -24,3 +24,8 @@ Schedule::command('reports:run')
     ->everyFifteenMinutes()
     ->withoutOverlapping()
     ->onOneServer();
+
+// Reset kuota Cuti Tahunan (12 hari) otomatis setiap awal tahun (1 Januari pukul 00:05).
+Schedule::command('cuti:reset-tahunan')
+    ->yearlyOn(1, 1, '00:05')
+    ->withoutOverlapping();

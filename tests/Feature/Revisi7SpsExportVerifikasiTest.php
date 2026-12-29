@@ -509,4 +509,71 @@ class Revisi7SpsExportVerifikasiTest extends TestCase
             Carbon::setTestNow();
         }
     }
+
+    public function test_cuti_tahunan_reset_command_and_root_superadmin_menu(): void
+    {
+        $karyawan = $this->createKaryawan(['nama_lengkap' => 'Karyawan Cuti Lama']);
+        $regularSuperAdmin = $this->createKaryawan(['posisi' => 'superadmin', 'nama_lengkap' => 'Superadmin Biasa']);
+
+        // Saldo sisa tahun 2026 tinggal 2 hari (terpakai 10)
+        \App\Models\Cuti::create([
+            'karyawan_id' => $karyawan->id,
+            'jenis_cuti' => 'Cuti Tahunan',
+            'jatah_cuti' => 12,
+            'sisa_cuti' => 2,
+            'cuti_digunakan' => 10,
+            'status' => 'approved',
+            'tanggal_pengajuan' => '2026-01-10',
+        ]);
+
+        // Jenis cuti lain (Umroh/Haji) TIDAK boleh tersentuh reset tahunan
+        \App\Models\Cuti::create([
+            'karyawan_id' => $karyawan->id,
+            'jenis_cuti' => 'Cuti Umroh/Haji',
+            'jatah_cuti' => 15,
+            'sisa_cuti' => 10,
+            'cuti_digunakan' => 5,
+            'status' => 'approved',
+            'tanggal_pengajuan' => '2026-05-01',
+        ]);
+
+        // Jalankan command reset untuk tahun 2027
+        $this->artisan('cuti:reset-tahunan', ['--year' => 2027])->assertExitCode(0);
+
+        $this->assertDatabaseHas('cuti', [
+            'karyawan_id' => $karyawan->id,
+            'jenis_cuti' => 'Cuti Tahunan',
+            'jatah_cuti' => 12,
+            'cuti_digunakan' => 0,
+            'sisa_cuti' => 12,
+        ]);
+
+        $this->assertDatabaseHas('cuti', [
+            'karyawan_id' => $karyawan->id,
+            'jenis_cuti' => 'Cuti Umroh/Haji',
+            'jatah_cuti' => 15,
+            'cuti_digunakan' => 5,
+            'sisa_cuti' => 10,
+        ]);
+
+        // Superadmin biasa ditolak 403 pada menu Root Super Admin
+        $this->actingAs($regularSuperAdmin)
+            ->get(route('superadmin.secret.cuti-reset'))
+            ->assertStatus(403);
+
+        // Root Super Admin (virtual) bisa mengakses & menjalankan reset manual
+        $virtualRoot = new \App\Auth\VirtualSuperAdminUser([
+            'email' => 'root@sikekar.local',
+            'nama_lengkap' => 'Root Super Admin',
+        ]);
+
+        $this->actingAs($virtualRoot)
+            ->get(route('superadmin.secret.cuti-reset'))
+            ->assertStatus(200)
+            ->assertSee('Monitoring &amp; Reset Cuti Tahunan', false);
+
+        $this->actingAs($virtualRoot)
+            ->post(route('superadmin.secret.cuti-reset.run'), ['year' => 2027])
+            ->assertRedirect(route('superadmin.secret.cuti-reset', ['year' => 2027]));
+    }
 }

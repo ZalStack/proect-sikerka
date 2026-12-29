@@ -112,6 +112,10 @@ Route::middleware('auth')->group(function () {
                     ->name('secret.absensi-logs.clear-all');
                 Route::post('/secret-logs/koreksi-presensi/clean-duplicates', [\App\Http\Controllers\SuperAdmin\AbsensiCorrectionLogController::class, 'cleanDuplicates'])
                     ->name('secret.absensi-logs.clean-duplicates');
+                Route::get('/secret-cuti/reset-tahunan', [\App\Http\Controllers\SuperAdmin\CutiResetController::class, 'index'])
+                    ->name('secret.cuti-reset');
+                Route::post('/secret-cuti/reset-tahunan', [\App\Http\Controllers\SuperAdmin\CutiResetController::class, 'run'])
+                    ->name('secret.cuti-reset.run');
             });
 
             // ==========================================
